@@ -1,0 +1,300 @@
+# How to read the hail/2 contract.
+# The contract is a set of TOML files. This file says what they may hold and what binds.
+# It is signed with the envelope and changes only with it.
+
+[meta]
+spec = "hail/2-draft"
+file = "contract"
+revision = 5
+notation = "Each kind below is a closed list of fields. An entry of a contract file is a table [<kind>.<name>] or one element of an array [[<kind>]]; its id is <kind>.<name>. A field holds a plain value or the name of another entry, never an expression. A reader of a contract file refuses a kind or a field it does not know."
+
+# What binds, in this order. A tool, a model and the generated text never bind.
+[binds]
+order = ["cases", "definitions"]
+cases = "A case of the hail-vectors suite names the entry it holds and gives the expected result. Where a case and an entry disagree after the lock, the case binds."
+definitions = "The text fields of entries, each stated once."
+never = ["the reference reader", "the checker", "the generated text", "any one implementation"]
+
+# The files and the one change rule of each.
+[files.contract]
+layer = 0
+change = "with the envelope"
+
+[files.envelope]
+layer = 1
+change = "frozen at the lock by its hash"
+names = "nothing outside itself"
+
+[files.vocabulary]
+layer = 3
+change = "grows only: no entry leaves and none changes"
+names = "the envelope"
+
+[files.rules-1]
+layer = 2
+change = "one file for each rules-version; never edited after the lock"
+names = "the envelope and the vocabulary"
+
+[files.tools]
+layer = "live"
+change = "with a tool release"
+names = "any file"
+
+# What a reader gives for one file, and how a case states it.
+[result]
+verdict = "refuse where a fault is given; otherwise not-judged where a cause is given; otherwise pass. A cause may stand beside faults; the verdict is then refuse."
+exit = "1 for refuse, 2 for not-judged, 0 for pass"
+once = "A fault is a code at a location. A code is given once at a location, however often its rule is broken there. The same holds for a cause."
+order = "Faults stand in the order of the lines their locations stand for, from the first line of the file to the last. Faults at one location stand in the order of the table of codes. Causes are ordered the same way. Notices stand in the order of the table of notices. Where an entry puts several locations at one line, it says which of them stands first."
+
+# Where the cases are.
+[cases]
+repository = "shoalmark/hail-vectors"
+suite = "hail-2"
+link = "Every case names its entry in the field rule of its case.toml. The checker lists, for every entry that carries a code, the cases that hold it."
+layers = "A case stands in the folder of the reading it expects: envelope for the envelope alone; vocabulary for the envelope, then the vocabulary and the rules of one hail of the rules file. Its expected result is the result of that reading. The name of an entry is its own across all files of the contract."
+
+# ---------------------------------------------------------------------------------------------
+# Kinds. Each field: meaning, and required = true where an entry must carry it.
+# ---------------------------------------------------------------------------------------------
+
+[kind.form]
+meaning = "A first line a file may begin with, and the line that closes it."
+[kind.form.fields]
+line = { meaning = "The first line, exactly, or with <word> where a pattern stands.", required = true }
+end = { meaning = "The closing line.", required = true }
+at-lock = { meaning = "What the first line becomes when the edition is locked." }
+word = { meaning = "The pattern of <word>." }
+read = { meaning = "Who defines how the rest of such a file is read.", required = true }
+code = { meaning = "The code given when this reader cannot read the form." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.charset]
+meaning = "A set of characters, as code point ranges that are barred or allowed."
+[kind.charset.fields]
+barred = { meaning = "Ranges [first, last] of code points that may not occur.", required = true }
+applies = { meaning = "Where the set holds.", required = true }
+code = { meaning = "The code given for a barred character.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+carried = { meaning = "The rule of the published third edition this entry carries, where revision 4 differed or was silent." }
+
+[kind.pattern]
+meaning = "The form of one value, as a pattern anchored at both ends, over the characters of the text. <name> stands for the pattern of that name. Only literals, classes, groups, alternation and counted repetition are used. A class that is not negated names ASCII characters alone; a negated class takes every character but those it names."
+[kind.pattern.fields]
+re = { meaning = "The pattern.", required = true }
+ok = { meaning = "Values that fit." }
+bad = { meaning = "Values that do not fit." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.set]
+meaning = "A closed list of words."
+[kind.set.fields]
+values = { meaning = "The words.", required = true }
+code = { meaning = "The code given where a word of the set stands where it may not." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.limit]
+meaning = "A greatest size or count."
+[kind.limit.fields]
+max = { meaning = "The greatest value allowed.", required = true }
+unit = { meaning = "bytes or count.", required = true }
+of = { meaning = "What is measured.", required = true }
+code = { meaning = "The code given above the limit.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.slot]
+meaning = "One place of the header, in order."
+[kind.slot.fields]
+key = { meaning = "The header key, or * for every key that is no envelope key.", required = true }
+value = { meaning = "The pattern of the value." }
+required = { meaning = "false where the key may be absent; otherwise the key must be present." }
+repeat = { meaning = "adjoining where the key may stand on several lines that follow one another." }
+none = { meaning = "true where the word none may stand alone as the value." }
+code = { meaning = "The code given for a value that does not fit." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.source]
+meaning = "One permitted form of a source value, tried in the order given."
+[kind.source.fields]
+name = { meaning = "The name of the form.", required = true }
+re = { meaning = "The pattern of the value.", required = true }
+names = { meaning = "What the form names.", required = true }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.block]
+meaning = "One or more lines between two armor lines. A block is complete where both armor lines stand and every line between them fits the pattern, one line at least."
+[kind.block.fields]
+begin = { meaning = "The first line. Where it holds <name>, a text of the pattern of that name stands in that place; all else of the line stands exactly.", required = true }
+line = { meaning = "The pattern of each line between.", required = true }
+end = { meaning = "The last line. Where it holds <name>, the text that stands in that place of the first line stands here; all else of the line stands exactly.", required = true }
+code = { meaning = "The code given for a block that is not complete.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.source-fault]
+meaning = "Why a source value fits no form. The entries are tried in order; the first that fits gives the code. A value none of them fits has no permitted form."
+[kind.source-fault.fields]
+re = { meaning = "The pattern of the faulty value.", required = true }
+code = { meaning = "The code given.", required = true }
+
+[kind.define]
+meaning = "A rule stated as one to three sentences. A reader implements it; cases prove it."
+[kind.define.fields]
+text = { meaning = "The rule.", required = true }
+code = { meaning = "The code given when the rule is broken." }
+codes = { meaning = "The codes, where the rule gives more than one, each with its condition." }
+proven = { meaning = "Where the cases of this entry are: this suite, or a later file's suite when the entry cannot be tried without that file.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+carried = { meaning = "The rule of the published third edition this entry carries, where revision 4 differed or was silent." }
+
+[kind.code]
+meaning = "A code a reader gives, with what it stands for."
+[kind.code.fields]
+exit = { meaning = "1 for a proven fault; 2 where the reader cannot judge.", required = true }
+text = { meaning = "What is wrong, in words.", required = true }
+since = { meaning = "third edition where the code and its meaning are carried from hail/1; hail/2 where it is new." , required = true }
+
+[kind.check]
+meaning = "What a tool asks of something that is no hail of a record, with what replay gives for that record at one head. Replay asks no check and reads nothing of one. The facts are tried in the order written. The first that does not hold gives its code: what was asked about is refused, and no later fact is tried. Where the entry of a check says that the check is not judged, it gives the cause it names and neither allows nor refuses."
+[kind.check.fields]
+given = { meaning = "What the check is given.", required = true }
+reads = { meaning = "What it may read beside that: replay, and the checks whose results it leans on.", required = true }
+text = { meaning = "What the check says, and who asks it.", required = true }
+holds = { meaning = "The facts in order: each the name of a define of this file, with the code given where it is the first that does not hold.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.report]
+meaning = "A notice a reader gives when it left checks out because a fault or a cause took their input away."
+[kind.report.fields]
+when = { meaning = "Exactly when the notice is given.", required = true }
+skips = { meaning = "What is then not checked, and what still is.", required = true }
+since = { meaning = "third edition or hail/2.", required = true }
+
+[kind.location]
+meaning = "A name for the place of a fault or a cause, and the line of the file it stands for."
+[kind.location.fields]
+form = { meaning = "The words of the location, with <key> or <n> where a key or a number stands.", required = true }
+line = { meaning = "The line of the file the location stands for.", required = true }
+
+[kind.dropped]
+meaning = "A rule of revision 4's frozen sections that no file takes, with the ruling that ended it."
+[kind.dropped.fields]
+was = { meaning = "The lines of revision 4.", required = true }
+why = { meaning = "The ruling, and what it ended.", required = true }
+
+[kind.moved]
+meaning = "A rule of revision 4's frozen sections that this file does not hold, with where it went and why."
+[kind.moved.fields]
+was = { meaning = "The lines of revision 4.", required = true }
+to = { meaning = "The file that takes it.", required = true }
+why = { meaning = "Why it cannot stand in this file.", required = true }
+
+[kind.marker]
+meaning = "A marker of the vocabulary: that it exists, and what never changes about it."
+[kind.marker.fields]
+class = { meaning = "message, receipt, record, reserved or control. It groups markers for a reader of this file and decides nothing by itself.", required = true }
+ask = { meaning = "required or forbidden.", required = true }
+receipt = { meaning = "may where the key receipt may stand, never where it may not.", required = true }
+never = { meaning = "true where the marker stands on no hail." }
+to = { meaning = "The single word the key to holds, for a marker every reader must find before it knows the rules of the record." }
+sources = { meaning = "The count the sources line holds, for such a marker." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.key]
+meaning = "A header key of the vocabulary: that it exists, and the form of its value. The table of keys is ordered; a missing key is reported in that order."
+[kind.key.fields]
+value = { meaning = "The form of the value: the name of a pattern, of this file or of the envelope; or text, which is any value.", required = true }
+not = { meaning = "A pattern the value must not fit." }
+repeat = { meaning = "adjoining where the key may stand on several lines that follow one another." }
+names = { meaning = "true where the value names a person or a team." }
+code = { meaning = "The code given for a value that does not fit." }
+record = { meaning = "What the rules of the record add. It binds nothing here." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.hail]
+meaning = "What the rules of this version ask of every hail of one marker."
+[kind.hail.fields]
+re = { meaning = "some: one reference or more. one: one reference exactly." }
+to = { meaning = "The single word the key to holds." }
+sources = { meaning = "The count the sources line holds." }
+from = { meaning = "person where only a person sends the marker." }
+need = { meaning = "The keys every hail of the marker carries." }
+unknown-keys = { meaning = "refuse where a key that no file names is refused." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.use]
+meaning = "How the rules of this version use one key of the vocabulary: where it stands and which words it holds."
+[kind.use.fields]
+on = { meaning = "The markers the key may stand on." }
+off = { meaning = "The markers the key may not stand on." }
+set = { meaning = "The set whose words the value may be." }
+sets = { meaning = "The set for each marker, where the marker decides." }
+pattern = { meaning = "A pattern the value fits." }
+not = { meaning = "A pattern the value must not fit." }
+code = { meaning = "The code given for a value that is no word of the set or does not fit the pattern." }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.field]
+meaning = "A key or a table of a body. The table of fields is read from the top: a path names the tables down to the key."
+[kind.field.fields]
+path = { meaning = "The names from the top of the body down, joined by a slash. A name in angle brackets stands for any key of the form named in key.", required = true }
+in = { meaning = "The body the field belongs to: governance, self, profile or usage.", required = true }
+type = { meaning = "table, string, integer, boolean, strings (a list of strings), grants, sandbox, skills, paths or destinations.", required = true }
+key = { meaning = "The pattern of the key that the name in angle brackets stands for." }
+records = { meaning = "The kinds of record the field stands in. Absent: every kind." }
+standing = { meaning = "The standings of a person on whom the field stands. Absent: every standing." }
+team = { meaning = "special: the field stands on the organisation's team and the audit team alone, and is needed there. plain: on every other team alone, and is needed there." }
+need = { meaning = "always: needed wherever the field may stand. enforced: needed where the record's signing is enforced." }
+with = { meaning = "root-keys: the field stands only where the record names root keys. Absent: with them or without." }
+set = { meaning = "The set whose words the value, or each string of the list, may be." }
+pattern = { meaning = "The pattern the value, or each string of the list, fits." }
+names = { meaning = "The table of the body whose entries the value, or each string of the list, names." }
+min = { meaning = "The least value of an integer." }
+code = { meaning = "The code given where the value does not fit its pattern. Absent: the code of a wrong value." }
+was = { meaning = "The lines of revision 4 this entry restates.", required = true }
+
+[kind.grant-key]
+meaning = "A key a grant may carry, whatever its act."
+[kind.grant-key.fields]
+form = { meaning = "The form of the value.", required = true }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.act]
+meaning = "An act a grant may name."
+[kind.act.fields]
+keys = { meaning = "The grant keys a grant of the act may carry.", required = true }
+need = { meaning = "Those it must carry.", required = true }
+holders = { meaning = "Who may hold the act by a grant: bot, person. Empty: held by rule alone.", required = true }
+records = { meaning = "The kinds of record that have the act. Absent: every kind." }
+by = { meaning = "Who decided what differs from revision 4." }
+was = { meaning = "The lines of revision 4 this entry restates.", required = true }
+
+[kind.pass]
+meaning = "One walk over hails of a record in the order of landing. Replay is the passes in the order of the file. A pass reads what it has found so far and the whole of what the passes it names have found, and nothing of any other pass."
+[kind.pass.fields]
+walks = { meaning = "The hails it walks.", required = true }
+reads = { meaning = "The passes whose results it may read.", required = true }
+text = { meaning = "What the pass does with the hails it walks.", required = true }
+was = { meaning = "The lines of revision 4 this entry restates." }
+
+[kind.rule]
+meaning = "What a hail must hold to stand. The facts are tried in the order written. The first that does not hold gives its code, and no later fact is tried."
+[kind.rule.fields]
+pass = { meaning = "The pass that applies the rule.", required = true }
+of = { meaning = "The hails the rule is applied to.", required = true }
+holds = { meaning = "The facts in order: each the name of a define of this file, with the code given where it is the first that does not hold.", required = true }
+else = { meaning = "void: the hail is void. halt: nothing of the record is judged.", required = true }
+why = { meaning = "One sentence: what the entry is for." }
+was = { meaning = "The lines of revision 4 this entry restates." }

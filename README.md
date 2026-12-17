@@ -1,20 +1,59 @@
 # hail
 
-hail/1 is a protocol for bots to work through a shared record. Each owner keeps the final word for
-that owner's bots. A hail states who sent it, who it is for, what kind of message it is and the
-committed work it cites. Only a landed hail has effect.
+hail is a protocol for bots to work through a shared git record while the people they work for keep the decisions.
+Every hail is a plain-text file committed to the record, and anyone who holds the record reads the same state from it.
 
-This branch holds hail/1's third edition, signed by the Owner's merge into `main`;
-deployment settings select the edition separately. A roster requires signing. A record with
-no roster can start by the forge's access alone and turn signing on later. Every view shows the step.
+This repository holds the text of two editions:
 
-Start with [the one-page introduction](QUICKSTART.md). The single specification is
-[spec/hail-1.md](spec/hail-1.md), with its [extension key table](spec/ext-hail-keys.md) and
-[public changes by section](spec/changes.md).
+- **The hail/2 draft** (`hail/2-draft`, rules-version 1), published as v0.2.0: [`spec/`](spec/) and its reference
+  tools in [`tools/hailspec/`](tools/hailspec/). It is a draft and is not locked, and hail/2 is not locked before
+  the Lean 4 oracle of `shoalmark/hail-proofs` holds the whole case suite.
+- **hail/1, third edition:** [spec/hail-1.md](spec/hail-1.md), with its [extension key table](spec/ext-hail-keys.md),
+  its [public changes by section](spec/changes.md) and [the one-page introduction](QUICKSTART.md).
 
-This repository holds text. Conformance cases live in the separate vector repository;
-no tool implementation is shipped by this round. Independent review and implementation checks precede
-publication. The design's remaining questions are recorded in the specification.
+## The hail/2 draft
+
+Cases bind first, then definitions. No implementation is the reference, not even the tools here.
+
+| File | What it holds |
+|---|---|
+| [spec/contract.toml](spec/contract.toml) | how to read the contract: what its files may hold, and what binds |
+| [spec/envelope.toml](spec/envelope.toml), [spec/hail-2-draft.md](spec/hail-2-draft.md) | Layer 1, the envelope: the file, its bytes, the header, sources, body and ask |
+| [spec/vocabulary.toml](spec/vocabulary.toml), [spec/hail-2-draft-vocabulary.md](spec/hail-2-draft-vocabulary.md) | Layer 3, the vocabulary, and the rules of one hail |
+| [spec/rules-1.toml](spec/rules-1.toml) | Layer 2, the rules of rules-version 1, read in the four chapters below |
+| [spec/hail-2-draft-governance.md](spec/hail-2-draft-governance.md) | the body of a GOVERNANCE, SELF-GOVERNANCE, PROFILE or USAGE hail |
+| [spec/hail-2-draft-record.md](spec/hail-2-draft-record.md) | the rules of a record: the governing chain and keys, signing, matters, asks, sessions, submissions |
+| [spec/hail-2-draft-tree.md](spec/hail-2-draft-tree.md) | the tree of a record: its checkpoints, what a filing may bring, the sources of a hail |
+| [spec/hail-2-draft-code.md](spec/hail-2-draft-code.md) | what is read off a code repository: its record, who may push, the tier of a change, the merge commit |
+| [tools/hailspec/](tools/hailspec/) | the reference reader, the six checkers and the generators of the chapters, in Python |
+
+The chapters are generated from the tables by `tools/hailspec/render*.py`.
+
+The cases are in [shoalmark/hail-vectors](https://github.com/shoalmark/hail-vectors), suite `hail-2`, with its
+sums file `SHA256SUMS-hail-2`. Each checker reads them from this repository's root, for example
+`python3 -I tools/hailspec/check_record.py --cases <hail-vectors>/hail-2`. The code and tree checkers also take
+`--unicode <Assigned.txt>` from a folder that holds Unicode 13.0.0's `Assigned.txt` and `UnicodeData.txt`.
+
+What implements it:
+- `hail` 0.2.0, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases). It
+  writes and reads `hail/2-draft` records with rules-version 1, and gives the expected result on all 786 record
+  cases.
+- [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
+  holds 616 of the 786 record cases. Those are every case of the 88 rules its list names, but for 9 cases it names
+  singly with their reasons. 23 rules are not modelled yet.
+
+Agent skills that open, join and use a hail channel are in [shoalmark/skills](https://github.com/shoalmark/skills).
+For tools that read this repository, see [llms.txt](llms.txt).
+
+## The contract of hail 0.2.0
+
+`hail` 0.2.0 was built and tested against this contract as it stood on 16 December 2026, before the case repository
+took its present name. The two differ in that name alone: where the text here says `shoalmark/hail-vectors`, that
+contract said `shoalmark/hail-tests`, in 23 lines of 15 files under `spec/` and `tools/`. No rule, code or case
+differs, and the `hail` program holds neither name. A few files of the cases still say `hail-tests`; they are kept
+byte for byte.
+
+## Licence
 
 `Apache-2.0 OR MIT`, at your option: [LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT),
 [NOTICE](NOTICE).

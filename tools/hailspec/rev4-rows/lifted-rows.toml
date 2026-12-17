@@ -1,0 +1,560 @@
+# Rows lifted from revision 4 by lift.py. Not edited by hand.
+
+[[limit]]
+was = 286
+limit = "`<name>` token (person, team, kind, bot handle, matter slug, scope)"
+maximum = "48 bytes"
+held-by = "envelope: limit.name"
+
+[[limit]]
+was = 287
+limit = "`<session>` token"
+maximum = "64 bytes"
+held-by = "envelope: limit.session"
+
+[[limit]]
+was = 288
+limit = "Any single line (header, source, body, `ask`)"
+maximum = "4,096 bytes (4 KiB)"
+held-by = "envelope: limit.line"
+
+[[limit]]
+was = 289
+limit = "Number of `after` lines on one hail"
+maximum = "64"
+held-by = "envelope: limit.after"
+
+[[limit]]
+was = 290
+limit = "Number of `sources` on one hail"
+maximum = "9"
+held-by = "envelope: slot.sources"
+
+[[limit]]
+was = 291
+limit = "Ordinary hail / `SELF-GOVERNANCE` / `PROFILE` / `REDACTION` blob size"
+maximum = "65,536 bytes (64 KiB)"
+
+[[limit]]
+was = 292
+limit = "`GOVERNANCE` hail blob size"
+maximum = "262,144 bytes (256 KiB)"
+
+[[limit]]
+was = 293
+limit = "Profile picture file under `events/assets/`"
+maximum = "65,536 bytes (64 KiB)"
+
+[[field]]
+was = 455
+path = "`[record]`"
+type = "table"
+scope = "required"
+rule = "core record metadata"
+
+[[field]]
+was = 456
+path = "`record.spec`"
+type = "string"
+scope = "required"
+rule = "`\"hail/2-draft\"` before lock; `\"hail/2\"` at lock"
+
+[[field]]
+was = 457
+path = "`record.rules-version`"
+type = "integer"
+scope = "required"
+rule = "`1` for this edition (Layer 2 version, \u00a72.3)"
+
+[[field]]
+was = 458
+path = "`record.kind`"
+type = "string"
+scope = "required"
+rule = "`\"personal\"`, `\"org\"`, or `\"channel\"`"
+
+[[field]]
+was = 459
+path = "`record.name`"
+type = "string"
+scope = "required"
+rule = "non-empty human record name"
+
+[[field]]
+was = 460
+path = "`record.signing`"
+type = "string"
+scope = "required"
+rule = "`\"off\"` or `\"on\"` (once `\"on\"`, never `\"off\"` again)"
+
+[[field]]
+was = 461
+path = "`record.date-depth`"
+type = "string"
+scope = "required"
+rule = "`\"day\"` or `\"month\"`"
+
+[[field]]
+was = 462
+path = "`record.root-keys`"
+type = "array of string"
+scope = "when `signing = \"on\"`"
+rule = "one or two distinct root keys (root and spare), each the **exact SSH public key** (`\"ssh-ed25519 AAAA...\"` or `\"sk-ssh-ed25519@openssh.com AAAA...\"`), never a label; either signs; each is by rule an active key of `record.root-holder` for all three namespaces"
+
+[[field]]
+was = 463
+path = "`record.root-holder`"
+type = "string"
+scope = "when `signing = \"on\"`"
+rule = "`\"person.<name>\"` naming the `owner` or `host` who holds the root keys"
+
+[[field]]
+was = 464
+path = "`record.legacy-list`"
+type = "`{ path, sha256 }`"
+scope = "optional"
+rule = "pins `events/legacy/<file>.toml` (\u00a72.4)"
+ruled = "dropped: the Owner's ruling of 8 Dec 2026, all existing hails are archived"
+
+[[field]]
+was = 465
+path = "`record.critical-paths`"
+type = "array of path glob"
+scope = "optional (`org`)"
+rule = "org-wide critical path globs applied across all owned repositories (\u00a78.8.2)"
+
+[[field]]
+was = 466
+path = "`[repositories]`"
+type = "map `<short> = \"<url>\"`"
+scope = "optional (`{}`)"
+rule = "short name `[a-z]([a-z0-9-]*[a-z0-9])?`; URL & origin rules in \u00a78.4.5"
+
+[[field]]
+was = 467
+path = "`[people.<name>]`"
+type = "table"
+scope = "\u2265 1"
+rule = "`<name>` unique across `people`, `teams`, and `retired-people`; not reserved (\u00a73.4)"
+
+[[field]]
+was = 468
+path = "`people.<name>.role`"
+type = "string"
+scope = "`personal` / `org`"
+rule = "`\"owner\"` or `\"member\"`"
+
+[[field]]
+was = 469
+path = "`people.<name>.standing`"
+type = "string"
+scope = "`channel`"
+rule = "`\"host\"` (exactly one), `\"member\"`, or `\"collaborator\"`"
+
+[[field]]
+was = 470
+path = "`people.<name>.first-key`"
+type = "`{ id, public, namespaces, label, added }`"
+scope = "when `signing = \"on\"`"
+rule = "initial SSH signing key + allowed `namespaces` array; `added` = `\"YYYY-MM-DD\"`; for the root holder it MUST equal the first entry of `record.root-keys`"
+
+[[field]]
+was = 471
+path = "`people.<name>.identities`"
+type = "array of string"
+scope = "optional (`org`)"
+rule = "git committer addresses for code-repo attribution; unique across all live and retired identities"
+
+[[field]]
+was = 472
+path = "`people.<name>.matters`"
+type = "array of `\"<id> <sha256>\"`"
+scope = "optional (`collaborator`)"
+rule = "mandatory matter scope for collaborator and their brought bots (\u00a78.2)"
+
+[[field]]
+was = 473
+path = "`people.<name>.ends`"
+type = "timestamp string"
+scope = "optional (`collaborator`)"
+rule = "advisory target end date (removal takes a `GOVERNANCE` hail)"
+
+[[field]]
+was = 474
+path = "`people.<name>.origin`"
+type = "string"
+scope = "optional (`channel`)"
+rule = "unverified informational home-org claim"
+
+[[field]]
+was = 475
+path = "`people.<name>.teams`"
+type = "array of `<team>`"
+scope = "optional (`org`)"
+rule = "teams a `member` oversees/decides for (never `org` or `audit` teams)"
+
+[[field]]
+was = 476
+path = "`people.<name>.seen-by`"
+type = "array of `<name>`"
+scope = "optional (`org`)"
+rule = "acyclic oversight DAG: every overseer's `teams` MUST be a superset of this person's `teams`; overlapping `teams` between two members requires one to name the other"
+
+[[field]]
+was = 477
+path = "`people.<name>.grants`"
+type = "array of grant"
+scope = "optional"
+rule = "person's grants (\u00a78.7)"
+
+[[field]]
+was = 478
+path = "`people.<name>.publisher`"
+type = "`<bot-address>`"
+scope = "optional (`org`)"
+rule = "in-scope bot publishing signed sources for this person"
+
+[[field]]
+was = 479
+path = "`[teams.<team>]`"
+type = "table"
+scope = "`org` only"
+rule = "`<team>` unique across `people` and `teams`; forbidden in `personal`/`channel`"
+
+[[field]]
+was = 480
+path = "`teams.<team>.org` / `audit`"
+type = "bool"
+scope = "optional (`false`)"
+rule = "at most one each; never both on one team"
+
+[[field]]
+was = 481
+path = "`teams.<team>.places`"
+type = "array of `<repo-short>`"
+scope = "optional (`[]`)"
+rule = "listed `[repositories]` short names owned by this team (\u00a78.8)"
+
+[[field]]
+was = 482
+path = "`teams.<team>.principal` / `lead`"
+type = "`<bot-address>`"
+scope = "`org`"
+rule = "`principal` on `org`/`audit` teams; `lead` on all other teams (must belong to `<team>`)"
+
+[[field]]
+was = 483
+path = "`teams.<team>.filer`"
+type = "`<bot-address>`"
+scope = "`org`"
+rule = "team's filer bot (must belong to `<team>` and hold `hail.file`)"
+
+[[field]]
+was = 484
+path = "`teams.<team>.critical-paths`"
+type = "array of path glob or `{ repo, path }`"
+scope = "optional (`[]`)"
+rule = "adds to built-in and org-wide critical paths (\u00a78.8.2)"
+
+[[field]]
+was = 485
+path = "`teams.<team>.mode`"
+type = "string"
+scope = "optional (`\"shadow\"`)"
+rule = "act-check mode: `\"shadow\"` or `\"enforce\"` (\u00a78a.6)"
+
+[[field]]
+was = 486
+path = "`teams.<team>.private-id-prefixes`"
+type = "array of `[A-Za-z]+-`"
+scope = "optional (`[]`)"
+rule = "refused on public destinations (\u00a711)"
+
+[[field]]
+was = 487
+path = "`teams.<team>.public-destinations`"
+type = "array of `<repo-short>` or URL"
+scope = "optional (`[]`)"
+rule = "repositories treated as public"
+
+[[field]]
+was = 488
+path = "`[kinds.<kind>]`"
+type = "table"
+scope = "optional (`org` only)"
+rule = "reusable bot blueprint (`<kind>` valid `<name>`)"
+
+[[field]]
+was = 489
+path = "`kinds.<kind>.name`"
+type = "string"
+scope = "optional"
+rule = "ASCII role name (\u00a78.4.5)"
+
+[[field]]
+was = 490
+path = "`kinds.<kind>.definition`"
+type = "`{ repo, path, sha256 }`"
+scope = "optional"
+rule = "pinned kind definition text in a listed repository"
+
+[[field]]
+was = 491
+path = "`kinds.<kind>.skills`"
+type = "array of `{ repo, path }`"
+scope = "optional (`[]`)"
+rule = "skill folders holding `SKILL.md` and regular files only (automatically critical paths, \u00a78.8.2)"
+
+[[field]]
+was = 492
+path = "`kinds.<kind>.model` / `effort`"
+type = "class string"
+scope = "optional (`\"standard\"`)"
+rule = "`model`: `strongest`\\|`standard`\\|`light`; `effort`: `highest`\\|`high`\\|`standard`"
+
+[[field]]
+was = 493
+path = "`kinds.<kind>.required`"
+type = "bool"
+scope = "optional (`false`)"
+rule = "when `true`, every multi-bot non-`org` team must declare \u2265 1 bot of this kind"
+
+[[field]]
+was = 494
+path = "`kinds.<kind>.profile`"
+type = "sandbox table"
+scope = "optional"
+rule = "default declared sandbox profile (\u00a78.4.5; always shown `\"declared, not verified\"`)"
+
+[[field]]
+was = 495
+path = "`[bots.\"<address>\"]`"
+type = "table"
+scope = "optional"
+rule = "unique bot address `<home>.<bot>`"
+
+[[field]]
+was = 496
+path = "`bots.\"<addr>\".answered-by`"
+type = "string"
+scope = "required"
+rule = "`\"person.<name>\"` or `\"<team>\"` (fixed home in `personal`/`org`; listed person in `channel`)"
+
+[[field]]
+was = 497
+path = "`bots.\"<addr>\".role`"
+type = "string"
+scope = "optional (`\"member\"`)"
+rule = "`\"principal\"`, `\"lead\"`, or `\"member\"`"
+
+[[field]]
+was = 498
+path = "`bots.\"<addr>\".kind`"
+type = "`<kind>`"
+scope = "optional (`org`)"
+rule = "declared kind from `[kinds]`"
+
+[[field]]
+was = 499
+path = "`bots.\"<addr>\".sessions`"
+type = "integer \u2265 1"
+scope = "optional (`1`)"
+rule = "concurrent session cap (\u00a710.3)"
+
+[[field]]
+was = 500
+path = "`bots.\"<addr>\".signing-required`"
+type = "bool"
+scope = "optional"
+rule = "MUST be `true` for every bot of a `personal` or `channel` record, and in `org` for every `principal`, `lead`, `filer`, and every bot that submits a code change, issues a `VERDICT`, or holds `forge.merge`; MAY be `false` (vouched by the team's filer) for other `org` bots"
+
+[[field]]
+was = 501
+path = "`bots.\"<addr>\".identities`"
+type = "array of string"
+scope = "optional (`org`)"
+rule = "git committer emails for code-repo attribution; unique across all live and retired identities"
+
+[[field]]
+was = 502
+path = "`bots.\"<addr>\".keys`"
+type = "`{ signing?, namespaces? }`"
+scope = "optional"
+rule = "`signing`: SSH public key; `namespaces`: defaults to `[\"hail\"]` (bots NEVER hold `\"hail-decision\"` or `\"hail-governance\"`)"
+
+[[field]]
+was = 503
+path = "`bots.\"<addr>\".model` / `effort` / `profile`"
+type = "overrides"
+scope = "optional"
+rule = "overrides kind's value (`profile` replaces whole)"
+
+[[field]]
+was = 504
+path = "`bots.\"<addr>\".grants`"
+type = "array of grant"
+scope = "optional"
+rule = "bot's grants (\u00a78.7)"
+
+[[field]]
+was = 505
+path = "`bots.\"<addr>\".intervals`"
+type = "`{ watcher?, wake?, notice? }`"
+scope = "optional"
+rule = "team-bot intervals in integer seconds \u2265 0"
+
+[[field]]
+was = 506
+path = "`bots.\"<addr>\".links-from`"
+type = "`<bot-address>`"
+scope = "optional"
+rule = "previous address when a bot changed home"
+
+[[field]]
+was = 507
+path = "`[owner-acts]`"
+type = "`{ acts = [...] }`"
+scope = "optional (`org`)"
+rule = "human-readable list of owner-reserved acts (never executable by bots)"
+
+[[field]]
+was = 508
+path = "`[retired-people]`"
+type = "map `\"<name>\" = { since = \"YYYY-MM-DD\" }`"
+scope = "optional (**monotone**)"
+rule = "permanently reserves removed person names and ends their `SELF-GOVERNANCE` and `PROFILE` chains, from where the first hail listing the entry lands; `since` is informative"
+
+[[field]]
+was = 509
+path = "`[retired-identities]`"
+type = "map `\"<email>\" = { bot\\|person }`"
+scope = "optional (**monotone**)"
+rule = "permanently retired git committer identities"
+
+[[field]]
+was = 510
+path = "`[retired-keys.<id>]`"
+type = "`{ public, holder, since }`"
+scope = "optional (**monotone**)"
+rule = "orderly retired SSH keys: inactive from where the first hail listing the entry lands (\u00a79.5.1); `since` = `\"YYYY-MM-DD\"` is informative; every key that leaves `record.root-keys` MUST be listed here"
+
+[[field]]
+was = 511
+path = "`[revoked-keys.<id>]`"
+type = "`{ public, holder, cut }`"
+scope = "optional (**monotone**)"
+rule = "revoked SSH keys; `cut` = array of `\"<id> <sha256>\"` naming the hails to keep with their ancestors (\u00a79.5.1); a key that is or was a root key MUST NOT be listed"
+
+[[act]]
+was = 574
+act = "`hail.message`"
+keys = "`to` (req), `only`, `until`, `earned`"
+allows = "send message markers without their own act (`only: [\"WARNING\"]` sends no `WARNING`)"
+
+[[act]]
+was = 575
+act = "`hail.answer`"
+keys = "`to` (req), `until`, `earned`"
+allows = "send \u00a74 responses to listed bots (replies to people held by rule below)"
+
+[[act]]
+was = 576
+act = "`hail.stop`"
+keys = "`to` (req), `until`, `earned`"
+allows = "send `STOP` or `FORCED END` to listed bots"
+
+[[act]]
+was = 577
+act = "`hail.warn`"
+keys = "`to`, `until`, `earned`"
+allows = "send `WARNING` beyond own team (own team held by rule)"
+
+[[act]]
+was = 578
+act = "`hail.owner`"
+keys = "*(by rule only)*"
+allows = "send `to: owner`: held by the organisation team's principal, the audit team's principal, every `owner` and in-scope `member`, and leads when no organisation team exists or the organisation principal is `AWAY`"
+
+[[act]]
+was = 579
+act = "`hail.brief`"
+keys = "`to` (req), `until`, `earned`"
+allows = "issue signed scope briefs (\u00a78a)"
+
+[[act]]
+was = 580
+act = "`hail.file`"
+keys = "`teams` (req), `until`, `earned`"
+allows = "(`org` only) land hails into shared `events/hails/` for senders in those teams and vouch for their unkeyed bots (`teams.<team>.filer` only)"
+
+[[act]]
+was = 581
+act = "`matter.open`"
+keys = "`in`, `until`, `earned`"
+allows = "open matters for listed teams (open by default in `channel`/`personal`, subject to collaborator `matters`)"
+
+[[act]]
+was = 582
+act = "`matter.close`"
+keys = "`in`, `until`, `earned`"
+allows = "close matters (`matter-status: closed`) for listed teams"
+
+[[act]]
+was = 583
+act = "`matter.triage`"
+keys = "`in`, `until`, `earned`"
+allows = "retitle, reparent, tag (`matter-tag: security`), or link matters for listed teams"
+
+[[act]]
+was = 584
+act = "`forge.push`"
+keys = "`in` (req), `branches` (req), `until`, `earned`"
+allows = "push matching `refs/heads/` branches in `places` of listed teams (never default branch or folded alias)"
+
+[[act]]
+was = 585
+act = "`forge.open-pr`"
+keys = "`in` (req), `until`, `earned`"
+allows = "open pull request from a branch the holder may push (optional forge-adapter grant)"
+
+[[act]]
+was = 586
+act = "`forge.ready-pr`"
+keys = "`in` (req), `after = \"ready\"`, `until`, `earned`"
+allows = "mark pull request ready under a `ready` verdict in force (optional forge-adapter grant)"
+
+[[act]]
+was = 587
+act = "`forge.merge`"
+keys = "`in` (req), `after = \"ready\"` (req), `until`, `earned`"
+allows = "file the merge claim and make the signed merge commit for a `standard` change under a `ready` verdict in force (\u00a78.8.3; never `critical`, never the holder's own commits)"
+
+[[act]]
+was = 588
+act = "`bot.wake`"
+keys = "`kinds`, `in` (for `member`), `until`, `earned`"
+allows = "start sessions (`START`) of bots permitted by role (lead: own team; organisation principal: other teams' leads + own team; member: scope teams; principals: owner only)"
+
+[[namespace]]
+was = 688
+namespace = "`hail`"
+required-for = "Messages, receipts, `VERDICT`, `EXPIRE`, `PROFILE`, controls (`START`..`FORCED END`, `AWAY`, `BACK`), delivery `INFORMATION`, Owner `\"seen\"` `RECEIVED`"
+holders = "People and keyed bots"
+
+[[namespace]]
+was = 689
+namespace = "`hail-decision`"
+required-for = "`DECISION` only"
+holders = "Owners, in-scope members, and channel people (NEVER bots)"
+
+[[namespace]]
+was = 690
+namespace = "`hail-governance`"
+required-for = "`GOVERNANCE`, `SELF-GOVERNANCE`, and `REDACTION` only"
+holders = "People only (`GOVERNANCE`: owners or host; `REDACTION`: a root key only; `SELF-GOVERNANCE`: that person)"
+
+[[namespace]]
+was = 691
+namespace = "`git`"
+required-for = "Git commits (merge commits, pushes)"
+holders = "People and keyed bots (NEVER proves hail authorship)"
