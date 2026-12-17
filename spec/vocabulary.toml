@@ -1,0 +1,671 @@
+# hail/2, layer 3: the vocabulary. The markers and the header keys of a hail, and the form of each.
+# How to read this file: contract.toml. This file grows only: no entry leaves and none changes.
+# So it holds what can be frozen: that a marker or a key exists, and its form. Which words a value may be,
+# which key stands on which marker, and what a marker requires are rules, and stand in the rules file.
+# Every entry names the lines of revision 4 it restates (was).
+
+[meta]
+file = "vocabulary"
+spec = "hail/2-draft"
+layer = 3
+names = ["envelope.toml"]
+
+# ---------------------------------------------------------------------------------------------
+# How this file is applied
+# ---------------------------------------------------------------------------------------------
+
+[define.checked]
+text = "A hail is checked against this file where the envelope gives no fault and no notice. The causes the envelope gives stay; the faults and causes of this file stand with them in one result, under the rules of contract.toml, and the table of codes of this file follows the envelope's. Where the envelope gives a fault or a notice, nothing of this file is checked and the notice says so. A key that the rules file in force bars from the hail is checked by no rule of this file."
+proven = "hail-2/vocabulary"
+why = "A marker or a key read out of a broken header is a guess. A hail that is only not judged has a sound header."
+
+[define.place]
+text = "A fault of this file stands at a location of the envelope. A fault of a key stands at that key. A key that is missing stands after the sources line, after every missing key of the envelope, in the order of the table of keys of this file; a missing key of the envelope keeps the envelope's place. An ask that is missing stands at the closing line."
+proven = "hail-2/vocabulary"
+
+[report.vocabulary-not-checked]
+when = "The envelope gives a fault or a notice."
+skips = "Everything this file and the rules of one hail ask."
+since = "hail/2"
+
+# ---------------------------------------------------------------------------------------------
+# Markers
+# ---------------------------------------------------------------------------------------------
+
+[define.unknown-marker]
+text = "A marker this file does not name is read as INFORMATION."
+proven = "hail-2/vocabulary"
+was = ["109"]
+why = "A new marker must not break an old reader, and must not make it act."
+
+[define.never]
+text = "A marker whose entry says never stands on no hail."
+code = "h-reserved-marker"
+proven = "hail-2/vocabulary"
+was = ["318", "330"]
+
+[define.governance-frame]
+text = "Where a marker's entry in this file gives to, the key to holds that word alone, and where it gives sources, the sources line holds that count."
+code = "h-record-marker"
+proven = "hail-2/vocabulary"
+was = ["320-322"]
+why = "A reader must find a governing hail before it knows the rules of the record. So what marks one stands here and never changes."
+
+[define.rules-version]
+text = "The body of a GOVERNANCE hail begins with three lines: the header of the table record; the key spec, an equals sign with a space on each side, and in quotation marks the first line of the file; the key rules-version, an equals sign with a space on each side, and a number. Where they do not stand so, that is a fault. Where the number is of a rules file the reader does not hold, the hail is not judged. In both cases the fault or the cause stands at marker, and no rule of a rules file is applied to the hail. Every other hail is read under the rules-version of the record it stands in; a reader of one hail alone applies the newest rules file it holds."
+codes = { h-rules-version-form = "the body does not begin with the three lines that state the spec and the rules-version", h-rules-version-unknown = "a rules-version this reader holds no file for" }
+proven = "hail-2/vocabulary"
+was = ["456-457"]
+why = "The rules of a record are stated by its governing hail. A reader must read that statement before it applies any rules, and without the rules that say how to read the rest."
+
+[pattern.version-line]
+re = 'rules-version = [1-9][0-9]*'
+ok = ["rules-version = 1", "rules-version = 12"]
+bad = ["rules-version = 0", "rules-version=1", "rules-version = one"]
+was = ["457"]
+
+[define.marker-ask]
+text = "A hail carries an ask where its marker's entry says required, and none where it says forbidden."
+codes = { h-ask-missing = "no ask where one is required", h-ask-forbidden = "an ask where none may stand" }
+proven = "hail-2/vocabulary"
+was = ["164-165", "310", "318", "332"]
+
+[define.receipt]
+text = "The key receipt stands only on a marker whose entry says receipt may. A key that this rule bars is not checked further."
+code = "h-receipt-loop"
+proven = "hail-2/vocabulary"
+was = ["181", "310"]
+why = "A receipt is not receipted."
+
+[marker.INFORMATION]
+class = "message"
+ask = "forbidden"
+receipt = "may"
+was = ["301-303"]
+
+[marker.ADVICE]
+class = "message"
+ask = "forbidden"
+receipt = "may"
+was = ["304"]
+
+[marker.WARNING]
+class = "message"
+ask = "forbidden"
+receipt = "may"
+was = ["305"]
+
+[marker.QUESTION]
+class = "message"
+ask = "required"
+receipt = "may"
+was = ["306"]
+
+[marker.ANSWER]
+class = "message"
+ask = "forbidden"
+receipt = "may"
+was = ["307"]
+
+[marker.REQUEST]
+class = "message"
+ask = "required"
+receipt = "may"
+was = ["308"]
+
+[marker.STOP]
+class = "message"
+ask = "forbidden"
+receipt = "may"
+was = ["309"]
+
+[marker.RECEIVED]
+class = "receipt"
+ask = "forbidden"
+receipt = "never"
+was = ["311"]
+
+[marker.WILCO]
+class = "receipt"
+ask = "forbidden"
+receipt = "never"
+was = ["312"]
+
+[marker.DONE]
+class = "receipt"
+ask = "forbidden"
+receipt = "never"
+was = ["313"]
+
+[marker.DECLINED]
+class = "receipt"
+ask = "forbidden"
+receipt = "never"
+was = ["314-316"]
+
+[marker.GOVERNANCE]
+class = "record"
+ask = "forbidden"
+receipt = "may"
+to = "record"
+sources = 0
+was = ["322"]
+
+[marker.SELF-GOVERNANCE]
+class = "record"
+ask = "forbidden"
+receipt = "may"
+was = ["323"]
+
+[marker.PROFILE]
+class = "record"
+ask = "forbidden"
+receipt = "may"
+was = ["324"]
+
+[marker.REDACTION]
+class = "record"
+ask = "forbidden"
+receipt = "may"
+was = ["325"]
+
+[marker.DECISION]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+was = ["326"]
+
+[marker.VERDICT]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+was = ["327"]
+
+[marker.EXPIRE]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+was = ["328"]
+
+[marker.AWAY]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+was = ["329"]
+
+[marker.BACK]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+was = ["329"]
+
+[marker.INSTRUCTION]
+class = "reserved"
+ask = "forbidden"
+receipt = "may"
+never = true
+was = ["330"]
+why = "No hail gives an instruction. The word is kept so that nobody takes it."
+
+[marker.START]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+was = ["332-333"]
+
+[marker.END]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+was = ["332-333"]
+
+[marker.CLAIM]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+was = ["332-333"]
+
+[marker.RELEASE]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+was = ["332-333"]
+
+[marker."FORCED END"]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+was = ["332-333"]
+
+[marker.USAGE]
+class = "control"
+ask = "forbidden"
+receipt = "may"
+why = "A checkpoint of what one session of a bot has used. The Owner's ruling of 9 Dec 2026; revision 4 has no such marker."
+
+# ---------------------------------------------------------------------------------------------
+# Keys: general rules
+# ---------------------------------------------------------------------------------------------
+
+[define.option-name]
+text = "A key that begins with option- and is none of the option keys of this file is one the reader does not know as a choice: the hail is not judged."
+code = "h-option-unknown"
+proven = "hail-2/vocabulary"
+was = ["202"]
+why = "A decider answers by a letter. A choice a reader skipped would be answered unseen; and a later vocabulary may add a letter, which an older reader must not call a fault."
+
+[define.once]
+text = "A key of this file stands on one line, unless its entry says adjoining. Where it stands on more, each of its lines is still checked for its form, and no rule that reads the value of the key is applied."
+code = "h-key-twice"
+proven = "hail-2/vocabulary"
+was = ["171-172"]
+
+[define.copy]
+text = "The value of copy is the word all alone, or targets with a comma and a space between them. A target is an address without a session, or a name alone: the name of a team, or a word of the set copy-word. An address in it is held to every rule the envelope has for one. A name alone is within the envelope's limit of a name; where it is one of the envelope's reserved names, it is a word of the set copy-word."
+codes = { h-name-reserved = "a reserved name alone in copy that is no word of the set copy-word", h-limit-exceeded = "a name alone in copy that is longer than the envelope allows" }
+proven = "hail-2/vocabulary"
+why = "A copy goes to people, to bots, to whole teams, or to whoever holds the record. The word all is no reserved name; the rules of a governing hail keep any team from bearing it."
+
+[define.value]
+text = "The value of a key fits the form its entry names: a pattern, or text, which is any value. Where the entry names a second pattern in not, the value does not fit that one. A value that does not fit gives the code of its key's entry. A time in a value is a real time of the envelope's calendar with an offset the envelope allows. A reference or an address in a value is held to every rule the envelope has for it. A name in a value is held to the envelope's limit of a name, and a session to its limit of a session. Where the entry says names, the name is a person's or a team's and is none of the envelope's reserved names."
+codes = { h-time = "a time is not real", h-time-offset = "an offset is out of range", h-limit-exceeded = "a name or a session is longer than the envelope allows", h-name-reserved = "a reserved name as the name of a person or a team" }
+proven = "hail-2/vocabulary"
+was = ["171-172"]
+
+[define.retired]
+text = "A key of the set retired-key stands on no hail. Such a key gives this fault and no other."
+codes = { h-retired = "a retired key", h-pointer = "the retired key pointer" }
+proven = "hail-2/vocabulary"
+was = ["218"]
+
+[set.copy-word]
+values = ["owner", "host"]
+why = "The two words of the protocol that stand in copy as a name alone: the owners of the record, and the host of a channel."
+
+[set.retired-key]
+values = ["pointer", "roster", "keys", "acting-for", "handover", "authority-at", "sealed-to", "min-class"]
+was = ["218"]
+why = "The keys of hail/1 that hail/2 does not take. The set is closed with them: a key retired later is retired by a rules file."
+
+# ---------------------------------------------------------------------------------------------
+# Keys: forms
+# ---------------------------------------------------------------------------------------------
+
+[pattern.profile-for]
+re = 'person\.<name>|<name>'
+ok = ["person.morgan", "rust"]
+bad = ["person.", "rust.planner", "Rust"]
+was = ["182"]
+
+[pattern.none-or-ref]
+re = 'none|<ref>'
+ok = ["none"]
+bad = ["None", "20261209T1010Z-person.bob-p5q6r7"]
+was = ["183"]
+
+[pattern.path-and-hash]
+re = '<path> <sha256>'
+ok = ["events/assets/6666666666666666666666666666666666666666666666666666666666666666.png 6666666666666666666666666666666666666666666666666666666666666666"]
+bad = ["events/assets/picture.png", "events/../x 6666666666666666666666666666666666666666666666666666666666666666"]
+was = ["184"]
+why = "A path and the hash of what stands there. Where assets lie and which kinds they are is a rule of the record's layout."
+
+[pattern.copy]
+re = '(?:<address>|<name>)(?:, (?:<address>|<name>))*'
+ok = ["all", "person.morgan", "rust.planner, docs, owner", "acme~rust.planner"]
+bad = ["rust,docs", "rust.planner sess-1", "Rust", ""]
+why = "The value of copy: addresses and names. What a name alone may be, define.copy says."
+
+[pattern.copy-all-among]
+re = 'all, [^\n]*|[^\n]*, all|[^\n]*, all, [^\n]*'
+ok = ["all, rust", "rust, all", "rust, all, docs"]
+bad = ["all", "rust", "allan, rust", "rust, small"]
+why = "The word all beside another target, which copy does not take."
+
+[pattern.addresses]
+re = '<address>(?:, <address>)*'
+ok = ["rust.planner", "rust.planner, org.coordinator"]
+bad = ["rust.planner,org.coordinator", "rust.planner sess-1"]
+was = ["200"]
+
+[pattern.token-and-hash]
+re = '[!-~]+ <sha256>'
+ok = ["lane-4.r2 6666666666666666666666666666666666666666666666666666666666666666"]
+bad = ["lane-4", "lane 4 6666666666666666666666666666666666666666666666666666666666666666"]
+was = ["209"]
+why = "The id of a brief and the hash of the brief. The form of the id is fixed with the rules of briefs."
+
+# ---------------------------------------------------------------------------------------------
+# Keys, in the order in which a missing one is reported
+# ---------------------------------------------------------------------------------------------
+
+[key.supersedes]
+value = "ref"
+code = "h-id"
+record = "What it withdraws or replaces, and when it is required, the record rules say."
+was = ["173"]
+
+[key.reason]
+value = "text"
+was = ["175", "314-316"]
+
+[key.verdict]
+value = "text"
+was = ["176"]
+
+[key.tier]
+value = "text"
+was = ["177"]
+
+[key.written-against]
+value = "text"
+repeat = "adjoining"
+why = "The state of the work the hail was written against: a commit, or a state of the forge in words. Never a time."
+was = ["178"]
+
+[key.model]
+value = "text"
+was = ["179"]
+
+[key.rule-file]
+value = "text"
+repeat = "adjoining"
+was = ["180"]
+
+[key.receipt]
+value = "text"
+was = ["181"]
+
+[key.profile-for]
+value = "profile-for"
+names = true
+code = "h-value-form"
+was = ["182"]
+
+[key.original-after]
+value = "none-or-ref"
+repeat = "adjoining"
+code = "h-id"
+was = ["183"]
+
+[key.redacted-asset]
+value = "path-and-hash"
+code = "h-value-form"
+was = ["184"]
+
+[key.matter-name]
+value = "name"
+code = "h-value-form"
+record = "Which hail opens or renames a matter, the record rules say."
+was = ["185"]
+
+[key.matter-title]
+value = "text"
+was = ["186"]
+
+[key.matter-team]
+value = "name"
+names = true
+code = "h-value-form"
+was = ["187"]
+
+[key.matter-parent]
+value = "none-or-ref"
+code = "h-id"
+record = "What the word none does to a matter, the record rules say."
+was = ["188"]
+
+[key.matter-serves]
+value = "ref"
+repeat = "adjoining"
+code = "h-id"
+was = ["189"]
+
+[key.matter-status]
+value = "text"
+was = ["190"]
+
+[key.matter-tag]
+value = "name"
+repeat = "adjoining"
+code = "h-value-form"
+was = ["191"]
+
+[key.for]
+value = "text"
+was = ["192"]
+
+[key.for-team]
+value = "name"
+names = true
+code = "h-value-form"
+was = ["193"]
+
+[key.disposition]
+value = "text"
+record = "Which ANSWER must carry it, the record rules say."
+was = ["194"]
+
+[key.urgent]
+value = "text"
+was = ["195"]
+
+[key.harm-by]
+value = "timestamp"
+code = "h-time"
+was = ["196"]
+
+[key.decide-by]
+value = "timestamp"
+code = "h-time"
+was = ["197"]
+
+[key.bcc]
+value = "text"
+why = "No hail has a reader it does not name. The key is named here so that a hail which carries it is refused on every marker, and never read past as a key that nobody knows. Who oversees a record stands in its governing hail. By the Owner's word of 10 Dec 2026."
+
+[key.copy]
+value = "copy"
+not = "copy-all-among"
+code = "h-value-form"
+record = "That a copy asks nothing of anybody and changes nothing of what replay finds, the record rules say."
+why = "Who else is shown a hail, beside those it is to. There is no hidden copy: the key bcc stands on no hail. By the Owner's word of 10 Dec 2026."
+
+[key.due-by]
+value = "timestamp"
+code = "h-time"
+record = "From when a request that is still open may be closed by an EXPIRE, the record rules say."
+why = "A request that is to be done by a time says so in a key that a reader can check, and not in its prose. By the Owner's word of 10 Dec 2026."
+
+[key.kind]
+value = "text"
+was = ["198"]
+
+[key.why]
+value = "text"
+was = ["199"]
+
+[key.clarify]
+value = "addresses"
+code = "h-address-form"
+was = ["200"]
+
+[key.raised-by]
+value = "address"
+code = "h-address-form"
+was = ["201"]
+
+[key.option-a]
+value = "text"
+was = ["202"]
+
+[key.option-b]
+value = "text"
+was = ["202"]
+
+[key.option-c]
+value = "text"
+was = ["202"]
+
+[key.option-d]
+value = "text"
+was = ["202"]
+
+[key.option-e]
+value = "text"
+was = ["202"]
+
+[key.answer]
+value = "text"
+was = ["203"]
+
+[key.scope]
+value = "text"
+was = ["204"]
+
+[key.outcome]
+value = "text"
+was = ["205"]
+
+[key.disclosure-to]
+value = "text"
+was = ["206"]
+
+[key.disclosure-until]
+value = "timestamp"
+code = "h-time"
+was = ["207"]
+
+[key.take-up]
+value = "ref"
+code = "h-id"
+was = ["208"]
+
+[key.hand-back]
+value = "ref"
+code = "h-id"
+was = ["208"]
+
+[key.brief]
+value = "token-and-hash"
+code = "h-brief-form"
+record = "Which hail must carry it, the record rules say."
+was = ["209"]
+
+[key.subject]
+value = "text"
+repeat = "adjoining"
+record = "The form of an item is fixed with the rules of briefs; a matter is named by its reference."
+was = ["210"]
+
+[key.decision]
+value = "ref"
+code = "h-id"
+was = ["211"]
+
+[key.bot]
+value = "address"
+code = "h-address-form"
+was = ["212"]
+
+[key.session]
+value = "session"
+code = "h-value-form"
+was = ["213"]
+
+[key.waiting]
+value = "text"
+was = ["214"]
+
+[key.skills]
+value = "text"
+repeat = "adjoining"
+record = "When a START must carry it, the record rules say."
+was = ["215"]
+
+# ---------------------------------------------------------------------------------------------
+# Codes of this file, after the envelope's. Their order is the order of faults at one location.
+# ---------------------------------------------------------------------------------------------
+
+[code.h-reserved-marker]
+exit = 1
+text = "a reserved marker stands where it may not"
+since = "third edition"
+
+[code.h-record-marker]
+exit = 1
+text = "a hail to the record is not addressed or counted as its marker asks, or another hail is addressed to the record"
+since = "hail/2"
+
+[code.h-rules-version-form]
+exit = 1
+text = "a governing hail does not begin its body with the lines that state its spec and rules-version"
+since = "hail/2"
+
+[code.h-rules-version-unknown]
+exit = 2
+text = "a governing hail states a rules-version this reader holds no file for"
+since = "hail/2"
+
+[code.h-retired]
+exit = 1
+text = "a key or a value that hail has retired"
+since = "third edition"
+
+[code.h-pointer]
+exit = 1
+text = "the retired key pointer"
+since = "third edition"
+
+[code.h-receipt-loop]
+exit = 1
+text = "a receipt is asked for where none is owed"
+since = "third edition"
+
+[code.h-value-form]
+exit = 1
+text = "a value does not fit the form of its key"
+since = "hail/2"
+
+[code.h-brief-form]
+exit = 1
+text = "the value of brief is no brief id and hash"
+since = "third edition"
+
+[code.h-option-unknown]
+exit = 2
+text = "a key that begins with option- and is no choice this reader knows"
+since = "hail/2"
+
+[code.h-ask-missing]
+exit = 1
+text = "the marker requires an ask and none stands"
+since = "third edition"
+
+[code.h-ask-forbidden]
+exit = 1
+text = "an ask stands on a marker that takes none"
+since = "third edition"
+
+# ---------------------------------------------------------------------------------------------
+# What revision 4 said here and this file does not hold
+# ---------------------------------------------------------------------------------------------
+
+[[dropped]]
+was = ["174"]
+why = "The key answers-legacy. The Owner's ruling of 8 Dec 2026: all existing hails are archived, and hail/2 reads no earlier edition."
+
+[[moved]]
+was = ["169"]
+to = "tools"
+why = "That a writer sorts the keys is a duty of the writing tool; a reader takes them in any order."
+
+[[moved]]
+was = ["216"]
+to = "envelope"
+why = "A key that begins with must- is the envelope's rule (define.unknown-key of the envelope)."
+
+[[moved]]
+was = ["167", "297-300", "317", "319"]
+to = "generated text"
+why = "Headings and lines that introduce a table."

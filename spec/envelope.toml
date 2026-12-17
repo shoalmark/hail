@@ -1,0 +1,896 @@
+# hail/2, Layer 1: the envelope. Frozen at the lock by the hash of this file.
+# How to read this file: contract.toml. Cases: shoalmark/hail-vectors, suite hail-2/envelope.
+# This file names nothing that another file defines: no marker, no vocabulary key, no table of
+# governance, no kind of record.
+
+[meta]
+spec = "hail/2-draft"
+file = "envelope"
+layer = 1
+revision = 5
+was-lines-of = "hail-2-draft-rev4.md, sha256 4eaf6e2ef898e85970715d05c92d1ce93c878106aaa407fa7ab70c68b4d56ee8"
+
+# =============================================================================================
+# 1. The file and its first line
+# =============================================================================================
+
+[form.plain]
+line = "hail/2-draft"
+end = "end hail/2-draft"
+at-lock = "hail/2"
+read = "this file"
+why = "The one form this file defines: header, sources, body, ask, then signature blocks."
+was = ["55", "57-76", "78"]
+
+[form.named]
+line = "hail/2-draft <word>"
+end = "end hail/2-draft <word>"
+at-lock = "hail/2 <word>"
+word = "form-word"
+read = "the record rules"
+code = "h-unknown-form"
+why = "Room for later forms. This file defines none of them."
+was = ["82", "83"]
+
+[define.first-line]
+text = "The first line of a file is its bytes up to the first line feed, or all of its bytes where it holds no line feed. The first line of a hail file is an opening line; a closing line is none. A file that begins otherwise holds no hail."
+code = "h-frame"
+proven = "hail-2/envelope"
+was = ["80", "86"]
+
+[define.dispatch]
+text = "A reader chooses how to read a file from its first line alone and never tries one reading after another. Where the first line names another edition, or a named form the reader does not know, the hail is not judged: the reader examines nothing after the first line, and nothing is acted on."
+code = "h-unknown-form"
+proven = "hail-2/envelope"
+why = "A file must mean one thing. Guessing lets a sender choose the reading."
+was = ["81", "83", "84"]
+
+[define.file]
+text = "A plain hail file is one frame, from the first line through the closing line, followed at once by zero or more signature blocks. Nothing else stands in the file: no text before the frame, none after the last block, and no blank line before or between blocks. The first line that equals the closing line closes the frame. What follows the closing line is read block by block. A line that is the first line of a signature block, with a label in the place of <signature-label>, begins a block; the block runs through the next line that is its last line with the same label, or to the end of the file where none follows. A line that begins no block stands after the frame, with every line that follows it."
+code = "h-frame"
+proven = "hail-2/envelope"
+was = ["86", "96"]
+
+[block.signature]
+begin = "-----BEGIN <signature-label> SIGNATURE-----"
+line = "base64-line"
+end = "-----END <signature-label> SIGNATURE-----"
+code = "h-signature-block"
+why = "A detached signature, armored. The envelope takes a block of any label; which labels a record takes, its rules say."
+was = ["75", "86"]
+
+[define.signed-bytes]
+text = "A signature block signs the bytes of the frame: from the first line through the closing line with its line feed."
+proven = "rules-1"
+why = "Checking a signature needs keys, which the record rules hold."
+was = ["99"]
+
+[define.whole-file-hash]
+text = "The hash of a hail file is SHA-256 over every byte of the file, the frame and the signature blocks after it, written as 64 lowercase hex characters."
+proven = "hail-2/envelope"
+was = ["101", "247", "249"]
+
+# =============================================================================================
+# 2. Bytes
+# =============================================================================================
+
+[define.utf8]
+text = "A plain hail file is valid UTF-8, and so is the first line of every file."
+code = "h-encoding"
+proven = "hail-2/envelope"
+was = ["92"]
+
+[charset.frame-text]
+barred = [[0x0000, 0x0009], [0x000B, 0x001F], [0x007F, 0x009F], [0x2028, 0x202E], [0x2066, 0x2069], [0xFEFF, 0xFEFF]]
+applies = "every line of a plain hail file, from its first line to its last, and the first line of every file"
+code = "h-control-character"
+why = "No character that can end a line, hide text or reorder it. The line feed alone ends a line."
+was = ["92", "94", "95", "97", "141"]
+carried = "Third edition: once a hail is in canonical form, no line of it holds a control character or a direction control (19 cases control-*). Revisions 3 and 4 had narrowed this to header and source lines."
+
+[charset.label]
+barred = [[0x0020, 0x0020], [0x00A0, 0x00A0], [0x1680, 0x1680], [0x2000, 0x200A], [0x202F, 0x202F], [0x205F, 0x205F], [0x3000, 0x3000]]
+applies = "the label of a labeled source, beside frame-text"
+code = "h-source-form"
+why = "A label is one word."
+was = ["268"]
+
+[define.canonical]
+text = "Canonical form has three parts. One: the text is normalized to NFC as Unicode 13.0.0 defines it, a code point that Unicode 13.0.0 leaves unassigned passing through unchanged. Two: no line ends in a space (U+0020). Three: the last line of the file ends in a line feed. A plain hail file is held to all three; part three is checked where a closing line stands, and its fault stands at the location file. Of every other file the first line alone is held to canonical form, in parts one and two."
+code = "h-canonical"
+proven = "hail-2/envelope"
+why = "One hail has one sequence of bytes, so one hash and one signature."
+was = ["91", "93", "95", "96"]
+
+# =============================================================================================
+# 3. The header
+# =============================================================================================
+
+[define.header]
+text = "The sources line is the first line after the first line of the file that begins with sources and a colon. Every line between the first line and the sources line is a header line, and so is the sources line. A header line is a key, a colon, one space, and a value that is not empty and does not begin with a space. Keys, markers and frame lines are case-sensitive. A line that begins with a key and a colon is a line of that key under every rule of this file, also where the rest of it is malformed; a value that is malformed is not checked further. Where no sources line stands before the closing line, the key sources is missing, and nothing else between the first line and the closing line is checked."
+code = "h-header"
+proven = "hail-2/envelope"
+was = ["139", "140", "147"]
+
+[define.order]
+text = "Header keys stand in the order of the slots. A key that is no envelope key stands in the slot *."
+code = "h-envelope-order"
+proven = "hail-2/envelope"
+was = ["142", "149", "151-152", "161"]
+
+[define.required]
+text = "A key whose slot is required is present."
+code = "h-key-missing"
+proven = "hail-2/envelope"
+was = ["153-162"]
+
+[define.repeat]
+text = "A key stands on one line, or, where its slot says adjoining, on lines that follow one another with no other line between them. A key that stands again otherwise is refused. This holds for every key, known or not. Where a key stands more often than it may, each of its lines is still checked by itself."
+code = "h-key-twice"
+proven = "hail-2/envelope"
+why = "A later version may add a key that repeats, with or without must-; a reader of today must then give the same answer as for any unknown key."
+was = ["143", "144", "145", "146"]
+
+[define.none]
+text = "The keys re and after carry either the word none alone, or one reference on each line, no reference twice."
+codes = { h-re = "the value of re", h-after = "the value of after" }
+proven = "hail-2/envelope"
+was = ["145", "156", "159"]
+
+[define.unknown-key]
+text = "A reader skips a key it does not know. Where such a key begins with must-, the hail is not judged."
+code = "h-must-unknown"
+proven = "hail-2/envelope"
+why = "Growth by addition: an old reader ignores what it may ignore and stops where it must understand."
+was = ["111"]
+
+[[slot]]
+key = "id"
+value = "id"
+code = "h-id"
+was = ["153"]
+
+[[slot]]
+key = "from"
+value = "from"
+code = "h-address-form"
+was = ["154"]
+
+[[slot]]
+key = "to"
+value = "to"
+code = "h-address-form"
+was = ["155"]
+
+[[slot]]
+key = "re"
+value = "ref"
+repeat = "adjoining"
+none = true
+code = "h-re"
+was = ["156"]
+
+[[slot]]
+key = "marker"
+value = "marker"
+code = "h-marker"
+was = ["157"]
+
+[[slot]]
+key = "written-at"
+value = "timestamp"
+code = "h-time"
+was = ["158"]
+
+[[slot]]
+key = "after"
+value = "ref"
+repeat = "adjoining"
+none = true
+code = "h-after"
+was = ["159"]
+
+[[slot]]
+key = "matter"
+value = "matter-ref"
+required = false
+code = "h-matter"
+was = ["160"]
+
+[[slot]]
+key = "*"
+required = false
+repeat = "adjoining"
+was = ["161"]
+
+[[slot]]
+key = "sources"
+value = "digit"
+code = "h-source-count"
+why = "One digit: a hail has at most nine sources."
+was = ["162", "290"]
+
+# =============================================================================================
+# 4. Values
+# =============================================================================================
+
+[pattern.key]
+re = '[a-z](?:[a-z0-9-]*[a-z0-9])?'
+ok = ["id", "written-at", "must-x", "a1"]
+bad = ["From", "-a", "a-", "1a", "a_b", ""]
+was = ["140"]
+
+[pattern.form-word]
+re = '[a-z]+(?:-[a-z]+)*'
+ok = ["tombstone", "two-words"]
+bad = ["Sealed", "a1", "-a", ""]
+was = ["82"]
+
+[pattern.name]
+re = '[a-z0-9](?:[a-z0-9-]*[a-z0-9])?'
+ok = ["a", "rust", "brand-comms", "0a"]
+bad = ["-a", "a-", "A", "a_b", "a.b", ""]
+was = ["233"]
+
+[pattern.address]
+re = '(?:<name>~)?(?:person\.<name>|<name>\.<name>)'
+ok = ["person.morgan", "rust.planner", "acme~rust.planner"]
+bad = ["morgan", "rust.planner.x", "person.", "Rust.planner", "rust planner"]
+was = ["237", "238", "243"]
+
+[pattern.session]
+re = '[A-Za-z0-9._-]+'
+ok = ["s1", "sess-alpha-01", "8b91dba2"]
+bad = ["", "a b", "a/b"]
+was = ["239"]
+
+[pattern.from]
+re = '<address>(?: <session>)?'
+was = ["154", "237", "239"]
+
+[pattern.keyword]
+re = '[a-z]+(?:-[a-z]+)*'
+why = "A word alone in to. This file gives the room; the vocabulary names the words."
+was = ["240"]
+
+[pattern.to]
+re = '<keyword>|<from>(?:, <from>)*'
+ok = ["owner", "rust.planner", "rust.planner s1, person.morgan"]
+bad = ["owner, rust.planner", "rust.planner,person.morgan", "a builder"]
+was = ["155", "240"]
+
+[pattern.key6]
+re = '[0-9a-hjkmnp-tv-z]{6}'
+ok = ["a2b3c4", "000000"]
+bad = ["a2b3cl", "A2B3C4", "a2b3c", "a2b3c4d", "a2b3ci", "a2b3co", "a2b3cu"]
+was = ["225"]
+
+[pattern.id]
+re = '[0-9]{8}T[0-9]{4}Z-<address>-<key6>'
+ok = ["20261209T0900Z-person.morgan-a2b3c4", "20261209T1100Z-rust.planner-s8t9v2"]
+bad = ["rust.planner-20261209T1100Z-s8t9v2", "20261209T1100Z-rust.planner-001", "20261209T1100-rust.planner-s8t9v2"]
+was = ["153", "222", "223", "224", "226"]
+
+[pattern.sha256]
+re = '[0-9a-f]{64}'
+was = ["249"]
+
+[pattern.ref]
+re = '<id> <sha256>'
+was = ["247", "249"]
+
+[pattern.matter-ref]
+re = '(?:<sha256>/)?<ref>'
+why = "The form of a matter in another record. What it means is the record rules'."
+was = ["160", "253"]
+
+[pattern.marker]
+re = '[A-Z](?:[ -]?[A-Z0-9])*'
+ok = ["REQUEST", "FORCED END", "SELF-GOVERNANCE", "X1"]
+bad = ["Request", "stop", "A  B", "A-", "1A", ""]
+was = ["157"]
+
+[pattern.timestamp]
+re = '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:?[0-9]{2})'
+ok = ["2026-12-09T09:00:00Z", "2026-12-09T10:00:00+01:00", "2026-12-09T10:00:00+0100"]
+bad = ["2026-12-09T09:00Z", "2026-12-09 09:00:00Z", "2026-12-09T09:00:00.5Z", "2026-12-09T09:00:00", "yesterday"]
+was = ["158", "228"]
+
+[pattern.digit]
+re = '[0-9]'
+was = ["162"]
+
+[pattern.opening-line]
+re = 'hail/[0-9]+(?:-draft)?(?: <form-word>)?'
+ok = ["hail/2-draft", "hail/1", "hail/3 sealed", "hail/2 tombstone", "hail/12"]
+bad = ["end hail/2-draft", "hail/", "Hail/2", "hail/1x", "hail/2-draft  x", " hail/2"]
+why = "The first line of any edition and any form."
+was = ["84"]
+
+[pattern.frame-line]
+re = '(?:end )?<opening-line>'
+ok = ["hail/2-draft", "end hail/2-draft", "hail/1", "end hail/2 tombstone"]
+bad = ["hail/", "end hail/1x", "end  hail/2"]
+why = "An opening line or a closing line of any edition: what no body line may be."
+was = ["87"]
+
+[pattern.signature-label]
+re = '[A-Z0-9]+(?: [A-Z0-9]+)*'
+ok = ["SSH", "PQ", "ML DSA 87", "SSH SIGNATURE"]
+bad = ["", "ssh", " SSH", "SSH ", "SSH  SIG", "ML-DSA"]
+why = "The label of a signature block: words of capital letters and digits, one space between two."
+was = ["75"]
+
+[pattern.armor-line]
+re = '-----(?:BEGIN|END) [A-Z0-9][A-Z0-9 ]*-----'
+ok = ["-----BEGIN SSH SIGNATURE-----", "-----END ML DSA 87 SIGNATURE-----", "-----END AGE ENCRYPTED FILE-----"]
+bad = ["-----BEGIN SSH SIGNATURE----- follows", "----BEGIN SSH SIGNATURE----", "-----begin ssh signature-----"]
+why = "What no body line may be. The first and the last line of a signature block of any label is an armor line, so no body line can be taken for one."
+was = ["75"]
+
+[pattern.base64-line]
+re = '[A-Za-z0-9+/]+={0,2}'
+was = ["75"]
+
+[pattern.repo-name]
+re = '[a-z](?:[a-z0-9-]*[a-z0-9])?'
+was = ["263"]
+
+[pattern.segment]
+re = '[A-Za-z0-9_-][A-Za-z0-9._-]*|\.[A-Za-z0-9_-][A-Za-z0-9._-]*|\.\.[A-Za-z0-9._-]+'
+ok = ["a", "a.txt", ".gitignore", "..a", "...", "a..b"]
+bad = [".", "..", "", "a b", "a/b"]
+why = "One part of a path: any run of the path characters but . and .. themselves."
+was = ["276"]
+
+[pattern.path]
+re = '(?:<segment>)(?:/(?:<segment>))*'
+ok = ["a.txt", "scripts/board.py", "docs/hail/org/example.coord-20261125T0806Z-1h9p6m.txt", ".github/workflows/x.yml"]
+bad = ["/a", "a/", "a//b", "a b", "", "scripts/../board.py", "./a"]
+was = ["266", "276"]
+
+[pattern.full-commit]
+re = '[0-9a-f]{40}|[0-9a-f]{64}'
+was = ["273"]
+
+[pattern.line-number]
+re = '[1-9][0-9]*'
+ok = ["1", "10", "4096"]
+bad = ["0", "01", ""]
+was = ["267"]
+
+[pattern.label]
+re = '[^ ]+'
+ok = ["key", "caf\u00e9"]
+bad = ["two words", ""]
+was = ["268"]
+
+[define.id]
+text = "An id is the minute of writing in UTC, the sender's address and six random characters, joined by hyphens. The minute is a real time of the calendar, in an id and in every reference: a value that holds another does not fit its slot, and a source that holds another has no permitted form. The address of the id is the one in from, without the session. Each line of the key id whose value fits its slot is compared with the first line of the key from whose value fits its slot."
+code = "h-id-sender"
+proven = "hail-2/envelope"
+was = ["222", "223", "224", "225", "226"]
+
+[define.time]
+text = "written-at is a real time of the calendar to the second, with Z or a numeric offset; a value that holds another does not fit its slot. The hour of the offset is 00 to 23 and its minute 00 to 59."
+code = "h-time-offset"
+proven = "hail-2/envelope"
+was = ["228"]
+
+[define.calendar]
+text = "A real time of the calendar is a time of the Gregorian calendar, its rules applied to every year alike: year 0001 to 9999, month 01 to 12, a day that the month has in that year, hour 00 to 23, minute 00 to 59, second 00 to 59. No leap second is written."
+proven = "hail-2/envelope"
+why = "Two readers must agree on year 0000, on 29 February and on second 60."
+was = ["223", "228"]
+
+[define.address]
+text = "A person's address is person.<name>. A bot's address is <home>.<bot>. In from, a bot's address is followed by one space and its session, and a person's address stands alone. In to stand addresses separated by a comma and a space, a bot's with or without a session, or one keyword alone."
+code = "h-address-form"
+proven = "hail-2/envelope"
+was = ["154", "155", "237", "238", "239", "240"]
+
+[set.reserved-name]
+values = ["person", "owner", "host", "hail", "record", "self", "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"]
+code = "h-name-reserved"
+why = "The words of the protocol, and the names a Windows file system cannot store."
+was = ["234", "235", "236"]
+
+[define.reserved]
+text = "No name in an address is a reserved name, wherever the address stands: in from, in to, and in every id. The scope of an address is a name too. The word person stands only as the first part of a person's address."
+code = "h-name-reserved"
+proven = "hail-2/envelope"
+was = ["234", "238"]
+
+[set.reserved-repo-name]
+values = ["asset"]
+code = "h-source-form"
+why = "The word that opens the source of an attachment. No repository and no store bears it, so that a value which begins with it names an attachment or nothing."
+was = []
+
+[define.scope]
+text = "An address may carry a scope and a tilde at its front. The form is kept free: a reader that meets it, wherever the address stands, does not judge the hail."
+code = "h-scope-unassigned"
+proven = "hail-2/envelope"
+was = ["243"]
+
+# =============================================================================================
+# 5. Sources and citations
+# =============================================================================================
+
+[define.sources]
+text = "The value of the sources line is the count of the sources, one digit. The next lines, as many as the count says, are the sources, from [src#1] <value> to [src#<n>] <value>, in that order."
+code = "h-source-label"
+proven = "hail-2/envelope"
+was = ["147", "257"]
+
+[define.source-value]
+text = "A source value has one of the forms of the list source. A git commit is written in full, as 40 or 64 lowercase hex characters. A whole file carries its sha256, and no other git form does. A file of a store of attachments is named by the word asset, the short name of the store and its path, with no commit, and carries its sha256. No repository and no store of a source bears a name of the set reserved-repo-name. A value that is the word asset, or begins with it and a colon or an at sign, is therefore one of three things: of the form asset, with a store of another name; that form without its sha256 and with nothing else amiss, which is the one fault of a missing sha256; or of no form, whatever else it holds or lacks. In a range the first line is not after the last. No part of a path is . or .. An id in a source follows every rule of an id."
+codes = { h-source-form = "no permitted form", h-source-commit = "no commit, or one not written in full", h-source-hash-required = "a whole file, or a file of a store of attachments, without its sha256", h-source-hash-form = "a sha256 on a form that takes none", h-source-range-order = "a range whose first line is after its last" }
+proven = "hail-2/envelope"
+was = ["259", "261-262", "272", "273", "274", "275", "277"]
+
+[[source]]
+name = "hail"
+re = 'hail:<ref>'
+names = "a hail of the same record"
+was = ["269"]
+
+[[source]]
+name = "file"
+re = '<repo-name>:<path>@<full-commit> sha256 <sha256>'
+names = "one whole file at a commit"
+was = ["266"]
+
+[[source]]
+name = "labeled-range"
+re = '<repo-name>:<path>@<full-commit>:<line-number>-<line-number> <label>'
+names = "lines of a file at a commit, with a word that stands on the first of them"
+was = ["268"]
+
+[[source]]
+name = "range"
+re = '<repo-name>:<path>@<full-commit>:<line-number>-<line-number>'
+names = "lines of a file at a commit"
+was = ["267"]
+
+[[source]]
+name = "file-change"
+re = '<repo-name>:<path>@<full-commit>\.\.<full-commit>'
+names = "the change of one file between two commits"
+was = ["265"]
+
+[[source]]
+name = "change"
+re = '<repo-name>@<full-commit>\.\.<full-commit>'
+names = "the change between two commits"
+was = ["264"]
+
+[[source]]
+name = "commit"
+re = '<repo-name>@<full-commit>'
+names = "one commit"
+was = ["263"]
+
+[[source]]
+name = "asset"
+re = 'asset:<repo-name>:<path> sha256 <sha256>'
+names = "one file of a store of attachments, by the hash of its bytes"
+was = []
+
+# Why a value fits no form, tried in this order; the first that fits gives the code.
+[[source-fault]]
+re = 'hail:[0-9]{8}T[^@]*'
+code = "h-source-form"
+
+[[source-fault]]
+re = 'asset:asset:[^\n]*'
+code = "h-source-form"
+
+[[source-fault]]
+re = 'asset:<repo-name>:<path>'
+code = "h-source-hash-required"
+
+[[source-fault]]
+re = 'asset(?:[:@][^\n]*)?'
+code = "h-source-form"
+
+[[source-fault]]
+re = '(?:<repo-name>:<path>@<full-commit>:<line-number>-<line-number>(?: <label>)?|<repo-name>(?::<path>)?@<full-commit>(?:\.\.<full-commit>)?) sha256 <sha256>'
+code = "h-source-hash-form"
+
+[[source-fault]]
+re = '<repo-name>:<path>@<full-commit>'
+code = "h-source-hash-required"
+
+[[source-fault]]
+re = '<repo-name>(?::<path>)?'
+code = "h-source-commit"
+
+[[source-fault]]
+re = '<repo-name>(?::<path>)?@[0-9a-f]+(?:\.\.[0-9a-f]+)?(?::<line-number>-<line-number>(?: <label>)?| sha256 <sha256>)?'
+code = "h-source-commit"
+
+[define.citation]
+text = "A citation in the body or the ask is [src#<n>], n being every digit, 0 to 9, that follows the number sign. It names a source of this hail and has no leading zero. Every source is cited at least once."
+codes = { h-citation = "a citation that names no source of this hail", h-source-uncited = "a source no line cites" }
+proven = "hail-2/envelope"
+was = ["258"]
+
+# =============================================================================================
+# 6. Body and ask
+# =============================================================================================
+
+[define.body]
+text = "The body is every line between the sources and the closing line. A body line is neither a frame line nor an armor line."
+code = "h-body-frame"
+proven = "hail-2/envelope"
+was = ["72", "87"]
+carried = "Third edition: a body holds no line of a frame's form and no armor line (16 cases body-frame-line-* and body-near-*). Revision 4 barred the closing line alone."
+
+[define.ask]
+text = "The first body line that begins with ask and a colon is the ask. It is ask, a colon, one space, and a value that is not empty and does not begin with a space. It is the last line before the closing line: a line that follows it is refused at its own place."
+codes = { h-ask-form = "an ask without its space or its value, or whose value begins with a space", h-ask-twice = "a later line that begins with ask and a colon", h-after-ask = "any other line after the ask" }
+proven = "hail-2/envelope"
+was = ["73", "87", "164", "165"]
+carried = "Third edition: codes h-ask-form, h-ask-twice and h-after-ask (7 cases ask-*)."
+
+# =============================================================================================
+# 7. Limits
+# =============================================================================================
+
+[limit.name]
+max = 48
+unit = "bytes"
+of = "one name in an address, wherever the address stands, the scope included"
+code = "h-limit-exceeded"
+was = ["233", "284-286"]
+
+[limit.session]
+max = 64
+unit = "bytes"
+of = "a session"
+code = "h-limit-exceeded"
+was = ["239", "287"]
+
+[limit.line]
+max = 16384
+unit = "bytes"
+of = "one line of a plain hail file, or the first line of any file, without its line feed"
+code = "h-limit-exceeded"
+why = "A limit that freezes is the generous one: a longer key of a later rules-version must fit on one line. What a whole file may hold, the rules of a version cap."
+was = ["288"]
+
+[limit.after]
+max = 64
+unit = "count"
+of = "the lines of the key after"
+code = "h-limit-exceeded"
+was = ["289"]
+
+# =============================================================================================
+# 8. Codes and reports
+# =============================================================================================
+
+[code.h-encoding]
+exit = 1
+text = "the file is not valid UTF-8"
+since = "third edition"
+
+[code.h-control-character]
+exit = 1
+text = "a line holds a barred character"
+since = "third edition"
+
+[code.h-canonical]
+exit = 1
+text = "the file is not in canonical form"
+since = "hail/2"
+
+[code.h-limit-exceeded]
+exit = 1
+text = "a name, a session, a line or a count is over its limit"
+since = "hail/2"
+
+[code.h-frame]
+exit = 1
+text = "the file is not one complete frame with nothing around it"
+since = "third edition"
+
+[code.h-unknown-form]
+exit = 2
+text = "the first line names a form this reader cannot read"
+since = "third edition"
+
+[code.h-signature-block]
+exit = 1
+text = "what follows the frame is not a complete signature block"
+since = "third edition"
+
+[code.h-header]
+exit = 1
+text = "a header line is not a key, a colon, one space and a value"
+since = "third edition"
+
+[code.h-envelope-order]
+exit = 1
+text = "a header key stands out of its place"
+since = "hail/2"
+
+[code.h-key-missing]
+exit = 1
+text = "a required key is missing"
+since = "third edition"
+
+[code.h-key-twice]
+exit = 1
+text = "a key stands again where it may not"
+since = "third edition"
+
+[code.h-must-unknown]
+exit = 2
+text = "a key that must be understood is not known to this reader"
+since = "hail/2"
+
+[code.h-id]
+exit = 1
+text = "the value is not a hail id"
+since = "third edition"
+
+[code.h-id-sender]
+exit = 1
+text = "the id names another sender than from"
+since = "third edition"
+
+[code.h-address-form]
+exit = 1
+text = "the value is not an address of the required form"
+since = "third edition"
+
+[code.h-name-reserved]
+exit = 1
+text = "an address holds a reserved name"
+since = "hail/2"
+
+[code.h-scope-unassigned]
+exit = 2
+text = "an address carries a scope, which has no meaning yet"
+since = "hail/2"
+
+[code.h-re]
+exit = 1
+text = "the value of re is not none alone or one reference a line"
+since = "third edition"
+
+[code.h-after]
+exit = 1
+text = "the value of after is not none alone or one reference a line"
+since = "hail/2"
+
+[code.h-matter]
+exit = 1
+text = "the value of matter is not a reference"
+since = "third edition"
+
+[code.h-marker]
+exit = 1
+text = "the value is not a marker"
+since = "third edition"
+
+[code.h-time]
+exit = 1
+text = "the value is not a calendar time of the required form"
+since = "third edition"
+
+[code.h-time-offset]
+exit = 1
+text = "the offset of the time is outside a day"
+since = "third edition"
+
+[code.h-source-count]
+exit = 1
+text = "the count of sources is not one digit"
+since = "third edition"
+
+[code.h-source-label]
+exit = 1
+text = "a source line is out of its place or lacks its label"
+since = "third edition"
+
+[code.h-source-form]
+exit = 1
+text = "the source value has no permitted form"
+since = "third edition"
+
+[code.h-source-commit]
+exit = 1
+text = "the source names no commit, or one not written in full"
+since = "third edition"
+
+[code.h-source-hash-required]
+exit = 1
+text = "a whole-file source lacks its sha256"
+since = "third edition"
+
+[code.h-source-hash-form]
+exit = 1
+text = "a sha256 stands on a source form that takes none"
+since = "third edition"
+
+[code.h-source-range-order]
+exit = 1
+text = "the first line of a range is after its last"
+since = "third edition"
+
+[code.h-source-uncited]
+exit = 1
+text = "no line cites the source"
+since = "third edition"
+
+[code.h-citation]
+exit = 1
+text = "a citation names no source of this hail"
+since = "third edition"
+
+[code.h-body-frame]
+exit = 1
+text = "a body line is a frame line or an armor line"
+since = "third edition"
+
+[code.h-ask-form]
+exit = 1
+text = "the ask lacks its space or its value, or its value begins with a space"
+since = "third edition"
+
+[code.h-ask-twice]
+exit = 1
+text = "the line is a second ask"
+since = "third edition"
+
+[code.h-after-ask]
+exit = 1
+text = "the line follows the ask"
+since = "third edition"
+
+[report.file-not-checked]
+when = "The first line of the file, or a plain hail file as a whole, is not valid UTF-8."
+skips = "Everything else: no other fault, cause or notice is given."
+since = "hail/2"
+
+[report.frame-not-checked]
+when = "The first line is no opening line, or names a form this reader cannot read, or no line of a plain hail file equals the closing line."
+skips = "Everything after the first line, and the line feed that ends the file. Whether a plain hail file is valid UTF-8 is decided before."
+since = "third edition"
+
+[report.sources-delimiter-not-checked]
+when = "No line begins with sources and a colon before the closing line."
+skips = "The header, the sources, the body and the citations. What follows the closing line is still checked."
+since = "third edition"
+
+[report.source-count-not-checked]
+when = "The sources line is no header line, or its value is not one digit."
+skips = "The sources, the body and the citations. The header lines before the sources line and what follows the closing line are still checked."
+since = "third edition"
+
+[report.source-labels-not-checked]
+when = "A source line is out of its place or lacks its label."
+skips = "The citations. Everything else is still checked."
+since = "third edition"
+
+# Where a fault or a cause stands. contract.toml, result, orders faults by the lines these stand for.
+[location.file]
+form = "file"
+line = "before the first line"
+
+[location.frame]
+form = "frame"
+line = "the first line"
+
+[location.header-key]
+form = "header <key>"
+line = "the first line of that key; for a key that is missing, after the sources line, in the order of the slots; for the key sources where no sources line stands, the closing line"
+
+[location.header-line]
+form = "header line <n>"
+line = "line n of the file, counted from 1: a header line that has no well-formed key"
+
+[location.source]
+form = "source <n>"
+line = "the n-th line after the sources line; where that line is the closing line or lies after it, the closing line, in the order of the sources"
+
+[location.body-line]
+form = "body line <n>"
+line = "the n-th line after the sources, counted from 1, the ask counted with them"
+
+[location.ask]
+form = "ask"
+line = "the line of the ask"
+
+[location.signature]
+form = "signature <n>"
+line = "the first line of the n-th signature block, for every line of that block"
+
+[location.after-frame]
+form = "after frame"
+line = "the first line after the closing line that stands in no signature block, for that line and every line after it"
+
+# =============================================================================================
+# 9. What revision 4 held in its frozen sections and this file does not
+# =============================================================================================
+
+[[moved]]
+was = ["84"]
+to = "vocabulary and tools"
+why = "The reply DECLINED with reason unknown-form names a marker and a reason."
+
+[[moved]]
+was = ["85"]
+to = "tools"
+why = "What a released tool does with a draft frame is a tool's duty."
+
+[[moved]]
+was = ["86", "94", "101"]
+to = "rules-1"
+why = "The folders under events/ and the bytes of a committed git blob belong to a record."
+
+[[moved]]
+was = ["87", "164", "165"]
+to = "vocabulary"
+why = "Which markers take an ask names markers."
+
+[[moved]]
+was = ["155", "240", "241", "242"]
+to = "vocabulary and rules-1"
+why = "The keywords owner and record and where each may stand name markers and kinds of record."
+
+[[moved]]
+was = ["156", "250"]
+to = "vocabulary"
+why = "What re means for a marker names markers."
+
+[[moved]]
+was = ["159", "251", "252", "253"]
+to = "rules-1"
+why = "Genesis, tips, the acyclic graph, resolving a reference in a record and a matter of another record are rules of a record."
+
+[[moved]]
+was = ["162", "257"]
+to = "rules-1"
+why = "Which markers carry no source names markers."
+
+[[moved]]
+was = ["226", "227"]
+to = "rules-1"
+why = "File names in a record and the reuse of an id are rules of a record."
+
+[[moved]]
+was = ["229", "273"]
+to = "tools"
+why = "The check against a live clock and the expanding of a short commit id are tool duties."
+
+[[moved]]
+was = ["239"]
+to = "rules-1"
+why = "What a session in to does to a claim names record state."
+
+[[moved]]
+was = ["247"]
+to = "vocabulary"
+why = "The list of keys that carry a reference names vocabulary keys."
+
+[[moved]]
+was = ["263-269", "276", "278"]
+to = "rules-1"
+why = "Checking a source against git objects reads the table of repositories of the governance."
+
+[[moved]]
+was = ["282", "291", "292", "293"]
+to = "rules-1"
+why = "The size caps of whole files name markers and grow with the record rules; only limits of the wire stay here."
+
+# =============================================================================================
+# 10. What revision 4 held in its frozen sections and no file takes
+# =============================================================================================
+
+[[dropped]]
+was = ["270"]
+why = "The Owner's ruling of 8 December 2026: every existing hail is archived. hail/2 names and reads no hail of an earlier edition, so the source form legacy: is gone."

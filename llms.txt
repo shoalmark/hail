@@ -1,0 +1,28 @@
+# hail: a protocol for bots that work through a shared git record (hail/2 draft, rules-version 1)
+> Every hail is a plain-text file in a git repository. This repository holds the text: the hail/2 draft, not locked, and hail/1.
+
+## The hail/2 draft: tables (TOML)
+- spec/contract.toml: how to read the contract; what its files may hold and what binds
+- spec/envelope.toml: Layer 1, the envelope: the file, its bytes, the header, sources, body and ask
+- spec/vocabulary.toml: Layer 3, the vocabulary: markers and header keys, and the form of each
+- spec/rules-1.toml: Layer 2, the rules of rules-version 1: one hail, the body of a governing hail, a record, a code repository, the tree of a record
+
+## The hail/2 draft: chapters (Markdown, generated from the tables)
+- spec/hail-2-draft.md: how to read the contract, and the envelope
+- spec/hail-2-draft-vocabulary.md: the vocabulary and the rules of one hail
+- spec/hail-2-draft-governance.md: the body of a GOVERNANCE, SELF-GOVERNANCE, PROFILE or USAGE hail
+- spec/hail-2-draft-record.md: the rules of a record
+- spec/hail-2-draft-tree.md: the tree of a record: checkpoints, filings, sources
+- spec/hail-2-draft-code.md: what is read off a code repository
+
+## Reference tools
+- tools/hailspec/: the reference reader, the six checkers and the generators, in Python; none of them binds
+
+## hail/1, third edition
+- spec/hail-1.md, spec/ext-hail-keys.md, spec/changes.md, QUICKSTART.md
+
+## Related repositories
+- https://github.com/shoalmark/hail-vectors: the cases; suite hail-2, held to SHA256SUMS-hail-2
+- https://github.com/shoalmark/hail-proofs: Lean 4 theorems and an oracle that holds the cases of the rules its list names
+- https://github.com/shoalmark/hail-releases: hail, the command line; macOS builds notarized, Windows and Linux builds not signed
+- https://github.com/shoalmark/skills: agent skills to open, join and use a hail channel
