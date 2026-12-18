@@ -1,6 +1,8 @@
 # hail/1 on one page
 
-This is the unsigned third-edition draft. [The specification](spec/hail-1.md) governs.
+> **Note:** This page documents the earlier **`hail/1`** edition. For the current **`hail v0.2.0` (`hail/2-draft`)** release, start at [shoalmark.tools](https://shoalmark.tools/), [shoalmark/skills](https://github.com/shoalmark/skills), or [README.md](README.md).
+
+This is `hail/1`, third edition. [The specification](spec/hail-1.md) governs.
 
 A shared record takes its settings from a roster or, when it has no roster, from root `hail.toml`.
 Those settings list bots and their addresses, signing, repository short names.
