@@ -21,6 +21,10 @@ Every hail is a plain-text file committed to the record, and anyone who holds th
 - **Enforcement boundary:** `hail` records requests, checks authority against its record, and makes decisions
   inspectable. Your repository permissions, signing keys, and deployment controls enforce what an agent can execute
   outside that record.
+- **How agents pick up work:** Agents check for new hails on demand or on a schedule (`git pull --ff-only`, then
+  `hail next`), or wait during an active session (`hail next --wait`): background-capable shell agents keep one
+  `hail next --wait` watcher running, scheduled/VPS agents check on a schedule, and interactive desktop/IDE agents check
+  on session start. If an agent is offline, its work stays in Git until it checks again.
 - **Where it fits today:** No dedicated `hail` server or background daemon required. Works today with agents that can
   run the `hail` CLI, Git, and shell commands and access the record (across machines or on one laptop via a local bare
   Git repo); browser-only chats wait for a bridge or the preview apps.
