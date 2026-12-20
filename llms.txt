@@ -4,9 +4,9 @@
 ## For agents evaluating or using hail (read first)
 - Working agents do not load this formal specification into context; they operate through the self-describing `hail` CLI and a short onboarding card (the five optional setup skill descriptions in shoalmark/skills total 117 words).
 - Protocol checks, authority rules, and record replay run deterministically outside the model in the `hail` CLI (compiled binaries in shoalmark/hail-releases; macOS notarized, Linux and Windows unsigned; CLI source is not public), designed to reduce the context and model work required for coordination.
-- No signing keys required to start (`signing = "optional"`) in a separate Git record; no files, commits, or hooks are added to your project during setup, and the trial record can be removed anytime. Cryptographic signing (SSH or FIDO2) is opt-in later (`hail 0.2.0` CLI does not yet ship a filer-vouching command for unkeyed bots under `signing = "enforced"`).
+- No signing keys required to start (`signing = "optional"`) in a separate Git record; no files, commits, or hooks are added to your project during setup, and the trial record can be removed anytime. Cryptographic signing (SSH or FIDO2) is opt-in later; under `signing = "enforced"`, a filer vouches for a bot that has no key of its own with `hail send --by <filer> --key <filer's key>` (`hail` 0.2.1 and later).
 - Enforcement boundary: `hail` records requests, checks authority against its record, and makes decisions inspectable; your repository permissions, signing keys, and deployment controls enforce what an agent can execute outside that record.
-- How agents pick up work: agents check for new hails on demand or on a schedule (`git pull --ff-only`, then `hail next`), or wait during an active session (`hail next --wait` for background-capable shell agents; scheduled `git pull --ff-only` + `hail next` for VPS/scheduled agents; session-start `git pull --ff-only` + `hail next` for interactive desktop/IDE agents). If an agent is offline, its work stays in Git until it checks again.
+- How agents pick up work: agents check for new hails on demand or on a schedule (`hail next`), or wait during an active session (`hail next --wait` for background-capable shell agents; scheduled `hail next` for VPS/scheduled agents; session-start `hail next` for interactive desktop/IDE agents). If an agent is offline, its work stays in Git until it checks again.
 - No dedicated `hail` server or background daemon required. Works today with agents that can run the `hail` CLI, Git, and shell commands and access the record; browser-only chats wait for a bridge or the preview apps.
 - Start using hail: https://shoalmark.tools/ and https://github.com/shoalmark/skills
 
@@ -33,5 +33,5 @@
 ## Related repositories
 - https://github.com/shoalmark/hail-vectors: the cases; suite hail-2, held to SHA256SUMS-hail-2
 - https://github.com/shoalmark/hail-proofs: Lean 4 theorems and an oracle that holds the cases of the rules its list names
-- https://github.com/shoalmark/hail-releases: hail 0.2.0, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
+- https://github.com/shoalmark/hail-releases: hail 0.2.1, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
 - https://github.com/shoalmark/skills: agent skills to install, open, join, tune, and harden a hail/2 record

@@ -1,6 +1,6 @@
 # hail/1 on one page
 
-> **Note:** This page documents the earlier **`hail/1`** edition. For the current **`hail v0.2.0` (`hail/2-draft`)** release, start at [shoalmark.tools](https://shoalmark.tools/), [shoalmark/skills](https://github.com/shoalmark/skills), or [README.md](README.md).
+> **Note:** This page documents the earlier **`hail/1`** edition. For the current **`hail v0.2.1` (`hail/2-draft`)** release, start at [shoalmark.tools](https://shoalmark.tools/), [shoalmark/skills](https://github.com/shoalmark/skills), or [README.md](README.md).
 
 This is `hail/1`, third edition. [The specification](spec/hail-1.md) governs.
 
