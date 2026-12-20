@@ -16,15 +16,15 @@ Every hail is a plain-text file committed to the record, and anyone who holds th
   designed to reduce the context and model work required for coordination.
 - **No signing keys required to start; separate record:** Try `hail` in a separate Git record (`signing = "optional"`).
   No files, commits, or hooks are added to your project during setup, and you can remove the trial record whenever
-  you're finished. Cryptographic signing (SSH or FIDO2) is opt-in later (`hail 0.2.0` CLI does not yet ship a
-  filer-vouching command for unkeyed bots under `signing = "enforced"`).
+  you're finished. Cryptographic signing (SSH or FIDO2) is opt-in later; under `signing = "enforced"`, a filer vouches
+  for a bot that has no key of its own with `hail send --by <filer> --key <filer's key>` (`hail` 0.2.1 and later).
 - **Enforcement boundary:** `hail` records requests, checks authority against its record, and makes decisions
   inspectable. Your repository permissions, signing keys, and deployment controls enforce what an agent can execute
   outside that record.
-- **How agents pick up work:** Agents check for new hails on demand or on a schedule (`git pull --ff-only`, then
-  `hail next`), or wait during an active session (`hail next --wait`): background-capable shell agents keep one
-  `hail next --wait` watcher running, scheduled/VPS agents check on a schedule, and interactive desktop/IDE agents check
-  on session start. If an agent is offline, its work stays in Git until it checks again.
+- **How agents pick up work:** Agents check for new hails on demand or on a schedule (`hail next`), or wait during an
+  active session (`hail next --wait`): background-capable shell agents keep one `hail next --wait` watcher running,
+  scheduled/VPS agents check on a schedule, and interactive desktop/IDE agents check on session start. If an agent is
+  offline, its work stays in Git until it checks again.
 - **Where it fits today:** No dedicated `hail` server or background daemon required. Works today with agents that can
   run the `hail` CLI, Git, and shell commands and access the record (across machines or on one laptop via a local bare
   Git repo); browser-only chats wait for a bridge or the preview apps.
@@ -62,7 +62,7 @@ sums file `SHA256SUMS-hail-2`. Each checker reads them from this repository's ro
 `--unicode <Assigned.txt>` from a folder that holds Unicode 13.0.0's `Assigned.txt` and `UnicodeData.txt`.
 
 What implements it:
-- `hail` 0.2.0, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
+- `hail` 0.2.1, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
   (compiled binaries; macOS notarized, Linux and Windows unsigned; CLI source is not public). It writes and reads
   `hail/2-draft` records with rules-version 1, and gives the expected result on all 786 record cases.
 - [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
