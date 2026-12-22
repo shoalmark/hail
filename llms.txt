@@ -7,7 +7,10 @@
 - No signing keys required to start (`signing = "optional"`) in a separate Git record; no files, commits, or hooks are added to your project during setup, and the trial record can be removed anytime. Cryptographic signing (SSH or FIDO2) is opt-in later; under `signing = "enforced"`, a filer vouches for a bot that has no key of its own with `hail send --by <filer> --key <filer's key>` (`hail` 0.2.1 and later).
 - Enforcement boundary: `hail` records requests, checks authority against its record, and makes decisions inspectable; your repository permissions, signing keys, and deployment controls enforce what an agent can execute outside that record.
 - How agents pick up work: agents check for new hails on demand or on a schedule (`hail next`), or wait during an active session (`hail next --wait` for background-capable shell agents; scheduled `hail next` for VPS/scheduled agents; session-start `hail next` for interactive desktop/IDE agents). If an agent is offline, its work stays in Git until it checks again.
-- No dedicated `hail` server or background daemon required. Works today with agents that can run the `hail` CLI, Git, and shell commands and access the record; browser-only chats wait for a bridge or the preview apps.
+- No dedicated `hail` server or background daemon required. Works today with agents that can run the `hail` CLI, Git, and shell commands and access the record (including a local bare Git repo via `git init --bare --initial-branch=main <path>`, movable to a private remote later with `git -C <dir> remote set-url origin <url>` and `git -C <dir> push origin main` from one clone, plus `remote set-url` in each other clone); browser-only chats wait for a bridge or the preview apps.
+- Uniform `<home>.<role>` bot naming: `<owner>.<role>` for personal/channel bots (`ada.builder`, `ada.checker`) and `<team>.<role>` / `org.<role>` for org records — prefer role names over model or harness names so tools stay swappable without renaming seats.
+- Hub-and-spoke anti-loop grants (`kind = "personal"`): grant a coordinator `hail.message` + `hail.answer` toward workers and grant workers `hail.answer` toward the coordinator alone (omitting `hail.message`) so `define.holds-message` blocks worker-to-worker loops; `hail replay --holds <seat> <act> <to>` answers for the act asked (do not gate replies to `person.<owner>` on bare `--holds` without `--re <id>`).
+- Headless verification & explicit-path invocation: never rely on a headless wrapper CLI's exit code `0` alone — on the sender's clone, empty stdout from `hail held --repo <dir>` (exits `0` either way) plus the hail standing in `hail replay --json --repo <dir>` proves it was pushed (`hail replay --json` reads local `HEAD` alone). Explicit binary paths work without changing global `PATH` because `hail hook install` pins the binary path.
 - Start using hail: https://shoalmark.tools/ and https://github.com/shoalmark/skills
 
 ## The hail/2 draft: tables (TOML)
@@ -33,5 +36,5 @@
 ## Related repositories
 - https://github.com/shoalmark/hail-vectors: the cases; suite hail-2, held to SHA256SUMS-hail-2
 - https://github.com/shoalmark/hail-proofs: Lean 4 theorems and an oracle that holds the cases of the rules its list names
-- https://github.com/shoalmark/hail-releases: hail 0.2.1, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
+- https://github.com/shoalmark/hail-releases: hail 0.2.2, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
 - https://github.com/shoalmark/skills: agent skills to install, open, join, tune, and harden a hail/2 record
