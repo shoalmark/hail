@@ -30,6 +30,13 @@ Every hail is a plain-text file committed to the record, and anyone who holds th
   Git repo); browser-only chats wait for a bridge or the preview apps.
 - **Start here:** [shoalmark.tools](https://shoalmark.tools/) or [shoalmark/skills](https://github.com/shoalmark/skills).
 
+### Common personal topologies & local-only setup
+
+- **Uniform `<home>.<role>` bot naming:** Name personal and channel bots `<owner>.<role>` (e.g., `ada.builder`, `ada.checker`) and team/org bots `<team>.<role>` or `org.<role>`, preferring role names over model or harness names so you can swap tools later without renaming seats or rewriting `hail.toml`.
+- **Local-only bare Git repo (zero cloud host):** Run a complete `hail/2` record on one machine with `git init --bare --initial-branch=main <path>/<name>.git` — zero cloud Git account, zero external network, and zero SSH keys on Day 1. Move to a private remote later by running `git -C <dir> remote set-url origin <remote-url>` and `git -C <dir> push origin main` in one clone, then `git -C <other-dir> remote set-url origin <remote-url>` in each other clone.
+- **Hub-and-spoke anti-loop `hail.toml` (1 coordinator + 2+ workers/checkers):** In a `kind = "personal"` record, grant the coordinator `hail.message` and `hail.answer` toward the workers, and grant each worker **only** `hail.answer` toward the coordinator (omitting `hail.message`). `hail` then deterministically refuses worker-to-worker loops (`define.holds-message`), while `answered-by = "person.<owner>"` still covers replies to the owner and `--to owner` handles owner `QUESTION`s. Query rights with `hail replay --holds <seat> <act> <to>` (exit `0` = holds, `1` = does not hold; do not gate replies to `person.<owner>` on bare `--holds` without `--re <id>`).
+- **Headless verification & explicit-path invocation:** Never treat a headless wrapper CLI's exit code `0` alone as proof of delivery. `hail replay --json --repo <dir>` reads the local `HEAD` alone; on the sender's clone, empty stdout from `hail held --repo <dir>` (exits `0` either way) together with the hail standing in `hail replay --json --repo <dir>` proves it was pushed (or replay after `hail next` / directly on a local bare repo). `hail` does not need to be added to global `PATH`; invoke the binary by explicit path and let `hail hook install` pin that exact path in `.git/hooks/pre-push`.
+
 This repository holds the text of two editions:
 
 - **The hail/2 draft** (`hail/2-draft`, rules-version 1), published as v0.2.0: [`spec/`](spec/) and its companion
@@ -62,7 +69,7 @@ sums file `SHA256SUMS-hail-2`. Each checker reads them from this repository's ro
 `--unicode <Assigned.txt>` from a folder that holds Unicode 13.0.0's `Assigned.txt` and `UnicodeData.txt`.
 
 What implements it:
-- `hail` 0.2.1, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
+- `hail` 0.2.2, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
   (compiled binaries; macOS notarized, Linux and Windows unsigned; CLI source is not public). It writes and reads
   `hail/2-draft` records with rules-version 1, and gives the expected result on all 786 record cases.
 - [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
