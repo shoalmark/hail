@@ -37,14 +37,10 @@ Every hail is a plain-text file committed to the record, and anyone who holds th
 - **Hub-and-spoke anti-loop `hail.toml` (1 coordinator + 2+ workers/checkers):** In a `kind = "personal"` record, grant the coordinator `hail.message` and `hail.answer` toward the workers, and grant each worker **only** `hail.answer` toward the coordinator (omitting `hail.message`). `hail` then deterministically refuses worker-to-worker loops (`define.holds-message`), while `answered-by = "person.<owner>"` still covers replies to the owner and `--to owner` handles owner `QUESTION`s. Query rights with `hail replay --holds <seat> <act> <to>` (exit `0` = holds, `1` = does not hold; do not gate replies to `person.<owner>` on bare `--holds` without `--re <id>`).
 - **Headless verification & explicit-path invocation:** Never treat a headless wrapper CLI's exit code `0` alone as proof of delivery. `hail replay --json --repo <dir>` reads the local `HEAD` alone; on the sender's clone, empty stdout from `hail held --repo <dir>` (exits `0` either way) together with the hail standing in `hail replay --json --repo <dir>` proves it was pushed (or replay after `hail next` / directly on a local bare repo). `hail` does not need to be added to global `PATH`; invoke the binary by explicit path and let `hail hook install` pin that exact path in `.git/hooks/pre-push`.
 
-This repository holds the text of two editions:
-
-- **The hail/2 draft** (`hail/2-draft`, rules-versions 1 and 2): [`spec/`](spec/) and its companion Python tools in
-  [`tools/hailspec/`](tools/hailspec/). Rules-version 1 was published as v0.2.0; rules-version 2 is rules-version 1
-  with three changes, and leaves rules-version 1 as it is. It is a draft and is not locked, and hail/2 is not locked
-  before the Lean 4 oracle of `shoalmark/hail-proofs` holds the whole case suite.
-- **hail/1, third edition:** [spec/hail-1.md](spec/hail-1.md), with its [extension key table](spec/ext-hail-keys.md),
-  its [public changes by section](spec/changes.md) and [the one-page introduction](QUICKSTART.md).
+This repository holds the text of the hail/2 draft (`hail/2-draft`, rules-versions 1 and 2): [`spec/`](spec/) and
+its companion Python tools in [`tools/hailspec/`](tools/hailspec/). Rules-version 1 was published as v0.2.0;
+rules-version 2 is rules-version 1 with three changes, and leaves rules-version 1 as it is. It is a draft and is not
+locked, and hail/2 is not locked before the Lean 4 oracle of `shoalmark/hail-proofs` holds the whole case suite.
 
 ## The hail/2 draft
 
