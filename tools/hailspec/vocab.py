@@ -9,6 +9,7 @@ import re
 import tomllib
 
 from hailspec.frame import Envelope
+from hailspec.parts import newest, rules_file
 
 
 class _Out:
@@ -25,11 +26,11 @@ class _Out:
 
 
 class Vocabulary:
-    def __init__(self, spec_dir, assigned_path=None):
+    def __init__(self, spec_dir, assigned_path=None, held=None, version=1):
         spec = pathlib.Path(spec_dir)
         self.env = Envelope(str(spec / "envelope.toml"), assigned_path)
         self.v = v = tomllib.loads((spec / "vocabulary.toml").read_text(encoding="utf-8"))
-        self.r = r = tomllib.loads((spec / "rules-1.toml").read_text(encoding="utf-8"))
+        self.r = r = tomllib.loads(rules_file(spec, version).read_text(encoding="utf-8"))
         self.raw = dict(self.env.c["pattern"])
         self.raw.update(v["pattern"])
         self.raw.update(r["pattern"])
@@ -43,7 +44,7 @@ class Vocabulary:
         self.sets = {n: set(s["values"]) for f in (v, r) for n, s in f["set"].items()}
         self.options = [k for k in self.keys if k.startswith("option-")]
         self.ask_keys = ["kind", "why", "clarify", "decide-by"]
-        self.versions = {r["meta"]["rules-version"]}        # the rules files this reader holds
+        self.versions = set(range(1, (held or newest(spec)) + 1))         # the rules files this reader holds: held is the newest of them
 
     def expand(self, text, depth=0):
         assert depth < 12, "pattern loop"

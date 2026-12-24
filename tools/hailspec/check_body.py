@@ -43,7 +43,7 @@ contract, env, voc = (load(SPEC / (n + ".toml")) for n in ("contract", "envelope
 rul, data = halves(SPEC)                                   # the rules of one hail, and the part this checker holds
 kinds = contract["kind"]
 try:
-    B = Body(str(SPEC), a.unicode)
+    B = Body(str(SPEC), a.unicode, 1)                  # the reader of the cases that say no rules-held: it holds rules 1 alone
 except Exception as err:                             # the reader cannot read the files: nothing below can be tried
     check("B0 the reference reader reads the contract files", ["%s: %s" % (type(err).__name__, err)])
     print("\nFAILED: " + "; ".join(fails))
@@ -172,6 +172,8 @@ entries = {"%s.%s" % (k, n) for doc in (env, voc, rul, data) for k in ("form", "
 cases, bad, proven, passed = [], [], set(), []
 for d in sorted((SUITE / "governance").iterdir()):
     c, x = load(d / "case.toml"), load(d / "expect.toml")
+    if c.get("rules-held", 1) > 1:                          # B11
+        continue
     cases.append((d.name, c, x))
     bad += ["%s: rule %s is no entry" % (d.name, c["rule"])] if c["rule"] not in entries else []
     bad += ["%s: the name of a case holds only a to z, digits and hyphens" % d.name] if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", d.name) else []
@@ -305,6 +307,38 @@ for f in files:
     if any(ord(ch) > 126 or (ord(ch) < 32 and ch != "\n") for ch in t) or any(l != l.rstrip() for l in t.split("\n")) or not t.endswith("\n"):
         bad.append(f.name)
 check("B10 the data and the tools are plain ASCII with line feeds and no trailing space (%d files)" % len(files), bad)
+
+# B11 rules 2: the cases whose reader holds rules-2.toml too ------------------------------------------
+B2 = Body(str(SPEC), a.unicode, 2)
+two_data = halves(SPEC, 2)[1]
+two, bad, held_acts = 0, [], set()
+for d in sorted((SUITE / "governance").iterdir()):
+    c, x = load(d / "case.toml"), load(d / "expect.toml")
+    if c.get("rules-held", 1) == 1:
+        continue
+    two += 1
+    bad += ["%s: rule %s is no entry" % (d.name, c["rule"])] if c["rule"] not in entries else []
+    bad += ["%s: the name of a case of rules 2 begins rules-2-" % d.name] if not re.fullmatch("rules-2(-[a-z0-9]+)+", d.name) else []
+    raw = (d / "input.hail").read_bytes()
+    r = B2.read(raw)
+    want = (x["verdict"], [(f["code"], f["location"]) for f in x.get("faults", [])], [(f["code"], f["location"]) for f in x.get("not-judged", [])],
+            x["reports"], x["file-sha256"], x["fault-count"])
+    got = (r["verdict"], [(f["code"], f["location"]) for f in r["faults"]], [(f["code"], f["location"]) for f in r["not-judged"]],
+           r["reports"], r["file-sha256"], len(r["faults"]))
+    if want != got:
+        bad.append("%s: expected %s, the reference reader gives %s" % (d.name, want[:4], got[:4]))
+        continue
+    given = r["faults"] + r["not-judged"]
+    if given and c["rule"] not in {f["entry"] for f in given}:
+        bad.append("%s: names rule %s, and its faults come from %s" % (d.name, c["rule"], sorted({f["entry"] for f in given})))
+    stated = re.search(rb"\nrules-version = ([0-9]+)\n", raw)
+    if x["verdict"] == "pass" and stated and stated.group(1) == b"2":
+        doc = tomllib.loads(raw.decode("utf-8").split("\nsources: 0\n")[1].rsplit("\n" + B2.env.plain["end"], 1)[0])
+        held_acts |= {g["act"] for t in ("bots", "people") for e in doc.get(t, {}).values() for g in e.get("grants", [])}
+bad += ["act %s, which rules 2 opens to a grant, stands in no passing case of rules 2" % n for n, act in two_data["act"].items()
+        if act["holders"] and not data["act"].get(n, {}).get("holders") and n not in held_acts]
+check("B11 rules 2: a reader that holds rules-2.toml gives the expected verdict, faults and hash on every case of it, and every act that rules 2 "
+      "opens to a grant stands in a passing case (%d cases)" % two, bad, show=6)
 
 print()
 for n in notes:

@@ -92,8 +92,8 @@ def fits(pat, path):
 
 
 class Code:
-    def __init__(self, spec_dir, assigned):
-        self.R = Record(spec_dir, assigned)
+    def __init__(self, spec_dir, assigned, held=None):
+        self.R = Record(spec_dir, assigned, held)
         self.k = code_part(spec_dir)
         self.u = Tables(assigned)
 

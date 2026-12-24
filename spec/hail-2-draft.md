@@ -24,6 +24,7 @@ Generated from `spec/contract.toml` and `spec/envelope.toml` by `tools/hailspec/
 | `envelope.toml` | 1 | frozen at the lock by its hash | nothing outside itself |
 | `vocabulary.toml` | 3 | grows only: no entry leaves and none changes | the envelope |
 | `rules-1.toml` | 2 | one file for each rules-version; never edited after the lock | the envelope and the vocabulary |
+| `rules-2.toml` | 2 | one file for each rules-version; never edited after the lock | the envelope and the vocabulary |
 | `tools.toml` | live | with a tool release | any file |
 
 ## 1. The file and its first line

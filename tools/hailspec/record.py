@@ -229,9 +229,14 @@ def own_keys(s):
 
 
 class Record:
-    def __init__(self, spec_dir, assigned=None):
-        self.body = Body(spec_dir, assigned)
-        self.r = parts(spec_dir)[2]
+    def __init__(self, spec_dir, assigned=None, held=None):
+        self.body = Body(spec_dir, assigned, held)
+        self.rules = {v: parts(spec_dir, v)[2] for v in sorted(self.body.voc.versions)}
+        self.r = self.rules[1]
+
+    def under(self, head):
+        """The rules of a record under the rules file that its head states."""
+        self.r = self.rules[head.doc["record"]["rules-version"]]
 
     # ---- landing and ancestors -------------------------------------------------------------------------
     def order(self, entries):
@@ -354,6 +359,9 @@ class Record:
         h = c["h"]
         return (g.doc["record"]["kind"] == h.doc["record"]["kind"] and (enforced(g.doc) or not enforced(h.doc))
                 and (named(g.doc) or not named(h.doc)))
+
+    def f_version_kept(self, g, c):
+        return g.doc["record"]["rules-version"] >= c["h"].doc["record"]["rules-version"]
 
     def f_may_govern(self, g, c):
         h = c["h"]
@@ -1138,9 +1146,11 @@ class Record:
         owner, listed_to = is_owner(st, who), to in bots or (to.startswith("person.") and to[7:] in people)
         org = next((t for t in teams.values() if t.get("org") is True), None)
 
+        def in_force(g):                                                          # define.grant-in-force
+            return "until" not in g or (g["until"] in m and not m[g["until"]]["closed"])
+
         def granted(fits=lambda g: True):
-            return any(g.get("act") == act and to_bot and self.reaches(g, to) and fits(g)
-                       and ("until" not in g or (g["until"] in m and not m[g["until"]]["closed"])) for g in entry.get("grants", []))
+            return any(g.get("act") == act and to_bot and self.reaches(g, to) and fits(g) and in_force(g) for g in entry.get("grants", []))
         if act == "bot.wake":
             return self.may_wake(st, who, to, m)
         if act == "hail.owner":
@@ -1150,6 +1160,8 @@ class Record:
                 return True
             team = teams.get(who.split(".")[0], {})
             if team.get("principal") == who and (team.get("org") is True or team.get("audit") is True):
+                return True
+            if kind == "org" and not person and any(g.get("act") == act and in_force(g) for g in entry.get("grants", [])):
                 return True
             return not person and team.get("lead") == who and (org is None or s["away"])
         if act == "hail.stop":
@@ -1482,6 +1494,7 @@ class Record:
             return {"verdict": "halt", "halt": h.args[0], "fact": h.args[1]}
 
     def read(self, case_dir, rec):
+        self.r = self.rules[1]
         code = {row["fact"]: row["code"] for row in self.r["rule"]["genesis"]["holds"]}
         if not rec.get("complete", True):                  # define.whole-chain
             raise Halt(code["whole-chain"], "whole-chain")
@@ -1558,6 +1571,7 @@ class Record:
             self.before[x] = self.head
             if g.marker != GOV or x in result:                                              # a file whose own reading did not pass has no marker
                 continue
+            self.under(self.head)                                              # the rule governance is that of the head's rules file
             self.judged[x] = (self.before_tie("governance", g, {"h": self.head}), self.head)
             found = self.judge("governance", g, {"h": self.head})
             if found[0] is not None:
@@ -1571,6 +1585,7 @@ class Record:
             self.had_cover |= covered_in(g.doc)
             if not was_named and named(g.doc):
                 pinned(roots(g.doc))
+        self.under(self.head)
         for x in range(self.stop, n):
             if hails[x].marker in (GOV, OWN) or x == self.stop:
                 result[x] = ("not-judged",) + cause + (None,)
