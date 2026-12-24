@@ -39,9 +39,10 @@ Every hail is a plain-text file committed to the record, and anyone who holds th
 
 This repository holds the text of two editions:
 
-- **The hail/2 draft** (`hail/2-draft`, rules-version 1), published as v0.2.0: [`spec/`](spec/) and its companion
-  Python tools in [`tools/hailspec/`](tools/hailspec/). It is a draft and is not locked, and hail/2 is not locked before
-  the Lean 4 oracle of `shoalmark/hail-proofs` holds the whole case suite.
+- **The hail/2 draft** (`hail/2-draft`, rules-versions 1 and 2): [`spec/`](spec/) and its companion Python tools in
+  [`tools/hailspec/`](tools/hailspec/). Rules-version 1 was published as v0.2.0; rules-version 2 is rules-version 1
+  with three changes, and leaves rules-version 1 as it is. It is a draft and is not locked, and hail/2 is not locked
+  before the Lean 4 oracle of `shoalmark/hail-proofs` holds the whole case suite.
 - **hail/1, third edition:** [spec/hail-1.md](spec/hail-1.md), with its [extension key table](spec/ext-hail-keys.md),
   its [public changes by section](spec/changes.md) and [the one-page introduction](QUICKSTART.md).
 
@@ -55,6 +56,7 @@ Cases bind first, then definitions. No implementation is the reference, not even
 | [spec/envelope.toml](spec/envelope.toml), [spec/hail-2-draft.md](spec/hail-2-draft.md) | Layer 1, the envelope: the file, its bytes, the header, sources, body and ask |
 | [spec/vocabulary.toml](spec/vocabulary.toml), [spec/hail-2-draft-vocabulary.md](spec/hail-2-draft-vocabulary.md) | Layer 3, the vocabulary, and the rules of one hail |
 | [spec/rules-1.toml](spec/rules-1.toml) | Layer 2, the rules of rules-version 1, read in the four chapters below |
+| [spec/rules-2.toml](spec/rules-2.toml) | Layer 2, the rules of rules-version 2: rules-version 1 with the three changes its first lines name |
 | [spec/hail-2-draft-governance.md](spec/hail-2-draft-governance.md) | the body of a GOVERNANCE, SELF-GOVERNANCE, PROFILE or USAGE hail |
 | [spec/hail-2-draft-record.md](spec/hail-2-draft-record.md) | the rules of a record: the governing chain and keys, signing, matters, asks, sessions, submissions |
 | [spec/hail-2-draft-tree.md](spec/hail-2-draft-tree.md) | the tree of a record: its checkpoints, what a filing may bring, the sources of a hail |
@@ -75,6 +77,10 @@ What implements it:
 - [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
   holds 616 of the 786 record cases. Those are every case of the 88 rules its list names, but for 9 cases it names
   singly with their reasons. 23 rules are not modelled yet.
+- Rules-version 2: no released `hail` reads it yet. `hail` 0.2.0 to 0.2.3 read a record up to a GOVERNANCE that
+  states rules-version 2, and leave that hail and every hail after it not judged. A record moves to rules-version 2
+  only by a GOVERNANCE that states it, and never back. The six checkers here give the expected result on the 33
+  cases that hold it.
 
 Agent skills that install, open, join, tune, and harden a hail/2 record are in [shoalmark/skills](https://github.com/shoalmark/skills).
 For tools that read this repository, see [llms.txt](llms.txt).
