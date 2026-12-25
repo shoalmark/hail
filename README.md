@@ -69,7 +69,7 @@ sums file `SHA256SUMS-hail-2`. Each checker reads them from this repository's ro
 `--unicode <Assigned.txt>` from a folder that holds Unicode 13.0.0's `Assigned.txt` and `UnicodeData.txt`.
 
 What implements it:
-- `hail` 0.2.2, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
+- `hail` 0.2.3, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
   (compiled binaries; macOS notarized, Linux and Windows unsigned; CLI source is not public). It writes and reads
   `hail/2-draft` records with rules-version 1, and gives the expected result on all 786 record cases.
 - [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
