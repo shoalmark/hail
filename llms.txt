@@ -36,5 +36,5 @@
 ## Related repositories
 - https://github.com/shoalmark/hail-vectors: the cases; suite hail-2, held to SHA256SUMS-hail-2
 - https://github.com/shoalmark/hail-proofs: Lean 4 theorems and an oracle that holds the cases of the rules its list names
-- https://github.com/shoalmark/hail-releases: hail 0.2.2, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
+- https://github.com/shoalmark/hail-releases: hail 0.2.3, the command line (compiled binaries; macOS builds notarized, Windows and Linux builds unsigned; CLI source is not public)
 - https://github.com/shoalmark/skills: agent skills to install, open, join, tune, and harden a hail/2 record
