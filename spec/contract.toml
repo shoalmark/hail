@@ -5,7 +5,7 @@
 [meta]
 spec = "hail/2-draft"
 file = "contract"
-revision = 5
+revision = 6
 notation = "Each kind below is a closed list of fields. An entry of a contract file is a table [<kind>.<name>] or one element of an array [[<kind>]]; its id is <kind>.<name>. A field holds a plain value or the name of another entry, never an expression. A reader of a contract file refuses a kind or a field it does not know."
 
 # What binds, in this order. A tool, a model and the generated text never bind.
@@ -31,6 +31,11 @@ change = "grows only: no entry leaves and none changes"
 names = "the envelope"
 
 [files.rules-1]
+layer = 2
+change = "one file for each rules-version; never edited after the lock"
+names = "the envelope and the vocabulary"
+
+[files.rules-2]
 layer = 2
 change = "one file for each rules-version; never edited after the lock"
 names = "the envelope and the vocabulary"

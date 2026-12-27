@@ -65,7 +65,7 @@ bad += ["code %s is not declared" % c for c in sorted(used - earlier - set(part[
 bad += ["code %s is declared and used by no check" % c for c in sorted(set(part["code"]) - used)]
 check("K2 every fact of a check is a define of this part and stands once; every code is declared and used", bad)
 
-K = Code(str(SPEC), a.unicode)
+K = Code(str(SPEC), a.unicode, 1)                  # the cases are those of a reader of rules 1
 bad, first_to_fail, met, n, entries = [], set(), set(), 0, set()
 for d in sorted(x for x in CASES.iterdir() if x.is_dir()) if CASES.is_dir() else []:
     n += 1

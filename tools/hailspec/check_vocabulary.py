@@ -68,7 +68,7 @@ check("V1 every entry of vocabulary.toml and rules-1.toml is of a kind its file 
 
 # V2 names -----------------------------------------------------------------------------------------
 try:
-    V = Vocabulary(str(spec), a.unicode)
+    V = Vocabulary(str(spec), a.unicode, 1)        # the cases are those of a reader of rules 1
 except Exception as err:                             # the reader cannot read the files: nothing below can be tried
     check("V0 the reference reader reads the contract files", ["%s: %s" % (type(err).__name__, err)])
     print("\nFAILED: " + "; ".join(fails))

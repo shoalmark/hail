@@ -18,7 +18,9 @@ def render(spec, suite):
     d = halves(spec)[1]
     held = {}
     for c in sorted((pathlib.Path(suite) / "governance").iterdir()):
-        held.setdefault(tomllib.loads((c / "case.toml").read_text(encoding="utf-8"))["rule"], []).append(c.name)
+        t = tomllib.loads((c / "case.toml").read_text(encoding="utf-8"))
+        if t.get("rules-held", 1) == 1:                # this text is that of rules-1.toml and lists its cases
+            held.setdefault(t["rule"], []).append(c.name)
     out = []
     w = out.append
     w("# hail/2 draft: the body of a governing hail")

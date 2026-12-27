@@ -20,6 +20,8 @@ def render(spec, suite):
     held = {}
     for c in sorted((pathlib.Path(suite) / "record").iterdir()):
         t = tomllib.loads((c / "case.toml").read_text(encoding="utf-8"))
+        if t.get("rules-held", 1) > 1:                 # this text is that of rules-1.toml and lists its cases
+            continue
         held.setdefault(t["rule"] if "fact" not in t else "define." + t["fact"], []).append(c.name)
         if "fact" in t:
             held.setdefault(t["rule"], []).append(c.name)

@@ -45,7 +45,7 @@ contract, env, voc = (load(SPEC / (n + ".toml")) for n in ("contract", "envelope
 one, body, part = parts(SPEC)                             # the rules of one hail, of a body, and the part this checker holds
 kinds = contract["kind"]
 try:
-    R = Record(str(SPEC), a.unicode)
+    R = Record(str(SPEC), a.unicode, 1)            # the reader of the cases that say no rules-held: it holds rules 1 alone
 except Exception as err:
     check("R0 the reference replay reads the contract files", ["%s: %s" % (type(err).__name__, err)])
     print("\nFAILED: " + "; ".join(fails))
@@ -108,7 +108,6 @@ check("R2 every name an entry uses is defined, none stands in another file, ever
 
 # R3 the cases ----------------------------------------------------------------------------------------
 entries = {"%s.%s" % (k, n) for k in ("define", "rule", "pass") for n in part[k]}
-bad, first_to_fail, named, stood, met_codes, cases, covers, every, matter_cases = [], set(), set(), set(), set(), [], set(), 0, 0
 MATTER_FACTS = {row["fact"] for row in part["rule"]["matter"]["holds"]}
 MATTER_ENTRIES = {"define.matter", "define.matters-there", "define.matter-does", "define.grant-in-force", "rule.matter", "pass.matters"} | {"define." + f for f in MATTER_FACTS}
 GOVERNING = ("GOVERNANCE", "SELF-GOVERNANCE")
@@ -120,151 +119,163 @@ SESSION_FACTS = {row["fact"] for n in ("start", "session", "forced-end") for row
 SESSION_ENTRIES = {"rule.start", "rule.session", "rule.forced-end", "define.sessions-there", "define.session-does", "define.session-ends-with"}
 USAGE_FACTS = {row["fact"] for row in part["rule"]["usage"]["holds"]}
 USAGE_ENTRIES = {"rule.usage", "define.usage-does", "define.usage-adds"}     # the names of what the reference replay gives, as met in the cases
-for d in sorted(CASES.iterdir()):
-    c, x, rec = load(d / "case.toml"), load(d / "expect.toml"), load(d / "record.toml")
-    cases.append(d.name)
-    if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", d.name):
-        bad.append("%s: a case is named in small letters, digits and hyphens" % d.name)
-    if c["rule"] not in entries:
-        bad.append("%s: rule %s is no entry of this part" % (d.name, c["rule"]))
-    named.add(c["rule"])
-    seen = hashlib.sha256((d / "record.toml").read_bytes())
-    for commit in rec.get("commit", []):
-        for add in commit.get("adds", []):
-            seen.update((d / add["file"]).read_bytes())
-    for commit in rec.get("commit", []):
-        for change in commit.get("changes", []):
-            seen.update((d / change["file"]).read_bytes())
-    if seen.hexdigest() != x["inputs-sha256"]:
-        bad.append("%s: its inputs are not the inputs its expected result was written for" % d.name)
-        continue
-    try:
-        r = R.replay(d)
-    except Exception as err:
-        bad.append("%s: the reference replay fails: %s: %s" % (d.name, type(err).__name__, err))
-        continue
-    spoken = {h.get("id") or h["path"] for h in x.get("hail", [])}
-    rows = [h for h in r.get("hails", []) if (h["id"] or h["path"]) in spoken]              # a reader's result agrees on every hail a case names
-    plain = [h for h in rows if h["marker"] not in GOVERNING and h["fact"] != "later-version"]
-    if plain:
-        every += 1
-        if len(rows) != len(r["hails"]):
-            bad.append("%s: a case on a hail that is no governing hail names every hail of its record" % d.name)
-        bad += ["%s: a row states a cover and its hail is no standing hail of the pass hails" % d.name for h, w in zip(rows, x.get("hail", []))
-                if "cover" in w and (h["marker"] in GOVERNING or w["result"] != "stands")]
-    else:
-        bad += ["%s: names no hail but governing hails, and states a cover" % d.name] if any("cover" in w for w in x.get("hail", [])) else []
-    want = (x["verdict"], x.get("halt"), x.get("record-id"), x.get("head"),
-            [(h.get("id") or h["path"], h["sha256"], h["result"], h.get("code"), h.get("by"), h.get("cover"), h.get("signer"), h.get("keys")) for h in x.get("hail", [])])
-    got = (r["verdict"], r.get("halt"), r.get("record-id"), r.get("head"),
-           [(h["id"] or h["path"], h["sha256"], h["result"], h["code"], h["by"], h["cover"], h["signer"], h["keys"] or None) for h in rows])
-    if want != got:
-        short = lambda t: [(i[9:13] + i[-7:], s[:6], res, co, by and by[9:13] + by[-7:], cov, who, ks and [k[-6:] for k in ks])
-                           for i, s, res, co, by, cov, who, ks in t] if isinstance(t, list) else t
-        bad.append("%s: expected %s, replay gives %s" % (d.name, [short(w) for w, g in zip(want, got) if w != g][:1], [short(g) for w, g in zip(want, got) if w != g][:1]))
-        continue
-    given["top"] |= set(r) if r["verdict"] == "read" else set()
-    for kind, key in (("hail", "hails"), ("ask", "asks"), ("owed", "owed"), ("stop", "stops"), ("session", "sessions"), ("usage", "usage"), ("submission", "submissions"),
-                      ("changed", "changed"), ("redaction", "redactions")):
-        given[kind] |= {k for row in r.get(key, []) for k in row}
-    if r["verdict"] == "read" and x.get("merge") != r["merge"]:                               # stated by every case whose reading stops at a merge, and by no other
-        bad.append("%s: the commit before which the reading stopped differs: expected %s, replay gives %s" % (d.name, x.get("merge"), r["merge"]))
-    if r["verdict"] == "read" and (x.get("redactions", 0) != len(r["redactions"]) or x.get("redaction", []) != r["redactions"]):
-        bad.append("%s: the redactions differ: expected %s, replay gives %s" % (d.name, [(v["id"][-6:], v["takes"][:30]) for v in x.get("redaction", [])],
-                                                                               [(v["id"][-6:], v["takes"][:30]) for v in r["redactions"]]))
-    if r["verdict"] == "read" and (x.get("changed", 0) != len(r["changed"]) or x.get("mutated", []) != r["changed"]):
-        bad.append("%s: the paths that were changed differ: expected %s, replay gives %s" % (d.name, x.get("mutated", []), r["changed"]))
-    if "profiles" in x and x["profiles"] != r["profiles"]:
-        bad.append("%s: the profiles differ: expected %s, replay gives %s" % (d.name, sorted(x["profiles"]), sorted(r["profiles"])))
-    elif "profiles" not in x and r["verdict"] == "read" and (c["rule"] in ("rule.profile", "define.profile-does") or c.get("fact", "").startswith("profile-")):
-        bad.append("%s: a case on a profile states the profiles of its record" % d.name)
-    if "own" in x and x["own"] != r["own"]:
-        bad.append("%s: the standing own hails differ" % d.name)
-    if "key" in x and x["key"] != r["keys"]:
-        bad.append("%s: the keys in force differ" % d.name)
-    of_matters = c["rule"] in MATTER_ENTRIES or c.get("fact") in MATTER_FACTS
-    if "matters" in x:
-        want_m = [(m["id"], m["sha256"], m["name"], m["title"], m.get("team"), m.get("parent"), m.get("serves", []), m.get("tags", []), m["status"]) for m in x.get("matter", [])]
-        got_m = [(m["id"], m["sha256"], m["name"], m["title"], m["team"], m["parent"], m["serves"], m["tags"], m["status"]) for m in r.get("matters", [])]
-        if x["matters"] != len(want_m) or want_m != got_m:
-            bad.append("%s: the matters differ: expected %s, replay gives %s" % (d.name, [(m[2], m[4], m[8], m[7]) for m in want_m], [(m[2], m[4], m[8], m[7]) for m in got_m]))
-        matter_cases += 1
-    elif of_matters and r["verdict"] == "read":
-        bad.append("%s: a case on a matter states the matters of its record" % d.name)
-    if "asks" in x:
-        want_a = [(a["id"], a["sha256"], a["state"], a.get("decision"), a.get("claim"), a.get("lapsed", False), a.get("taker")) for a in x.get("ask", [])]
-        got_a = [(a["id"], a["sha256"], a["state"], a["decision"], a["claim"], a["lapsed"], a["taker"]) for a in r.get("asks", [])]
-        if x["asks"] != len(want_a) or want_a != got_a:
-            bad.append("%s: the asks differ: expected %s, replay gives %s" % (d.name, [(a[0][-6:], a[2], (a[3] or "-")[9:22], (a[4] or "-")[9:22], a[5], a[6]) for a in want_a],
-                                                                               [(a[0][-6:], a[2], (a[3] or "-")[9:22], (a[4] or "-")[9:22], a[5], a[6]) for a in got_a]))
-    elif (c["rule"].split(".")[1].split("-")[0] in ("decision", "expire", "expires", "claim", "close", "withdrawal", "withdraws", "take", "taken", "ask") or c["rule"] in ("define.decider", "define.asks-there")) and r["verdict"] == "read":
-        bad.append("%s: a case on a decision states the asks of its record" % d.name)
-    if "stops" in x:
-        want_s, got_s = [(s["id"], s["sha256"]) for s in x.get("stop", [])], [(s["id"], s["sha256"]) for s in r.get("stops", [])]
-        if x["stops"] != len(want_s) or want_s != got_s:
-            bad.append("%s: the stops in force differ: expected %s, replay gives %s" % (d.name, [s[0][-6:] for s in want_s], [s[0][-6:] for s in got_s]))
-    elif (c["rule"].split(".")[1].split("-")[0] == "stop" or c["rule"] in ("define.holds-stop", "define.grant-reach")) and r["verdict"] == "read":
-        bad.append("%s: a case on a STOP states the stops in force" % d.name)
-    if "owed" in x:
-        want_o, got_o = [(o["id"], o["sha256"], o["by"], o["what"]) for o in x.get("due", [])], [(o["id"], o["sha256"], o["by"], o["what"]) for o in r.get("owed", [])]
-        if x["owed"] != len(want_o) or want_o != got_o:
-            bad.append("%s: what is owed differs: expected %s, replay gives %s" % (d.name, [(o[0][-6:], o[2], o[3]) for o in want_o], [(o[0][-6:], o[2], o[3]) for o in got_o]))
-    elif c["rule"].startswith("define.owed") and r["verdict"] == "read":
-        bad.append("%s: a case on what is owed states it" % d.name)
-    if "sessions" in x:
-        want_n = [(s["bot"], s["session"], s["id"], s["sha256"], s.get("holds", [])) for s in x.get("session", [])]
-        got_n = [(s["bot"], s["session"], s["id"], s["sha256"], s["holds"]) for s in r.get("sessions", [])]
-        if x["sessions"] != len(want_n) or want_n != got_n:
-            bad.append("%s: the running sessions differ: expected %s, replay gives %s" % (d.name, [(s[0], s[1], len(s[4])) for s in want_n], [(s[0], s[1], len(s[4])) for s in got_n]))
-    elif (c["rule"] in SESSION_ENTRIES or c.get("fact") in SESSION_FACTS) and r["verdict"] == "read":
-        bad.append("%s: a case on a session states the running sessions" % d.name)
-    if "checkpoints" in x:
-        want_u = [(u["id"], u["sha256"], u["bot"], u["session"], u["by"], u["mode"], u.get("matter"), u.get("re", []), u["at"], u["adds"], u.get("marks", [])) for u in x.get("checkpoint", [])]
-        got_u = [(u["id"], u["sha256"], u["bot"], u["session"], u["by"], u["mode"], u["matter"], u["re"], u["at"], u["adds"], u["marks"]) for u in r.get("usage", [])]
-        if x["checkpoints"] != len(want_u) or want_u != got_u:
-            bad.append("%s: the checkpoints of usage differ: expected %s, replay gives %s" % (d.name, [(u[0][-6:], u[5], u[9], u[10]) for u in want_u], [(u[0][-6:], u[5], u[9], u[10]) for u in got_u]))
-    elif (c["rule"] in USAGE_ENTRIES or c.get("fact") in USAGE_FACTS) and r["verdict"] == "read":
-        bad.append("%s: a case on usage states the checkpoints that count" % d.name)
-    if "submissions" in x:
-        want_b = [(b["id"], b["sha256"], b["head"], b["matter"], b.get("withdrawn", False), b.get("ready", []), b.get("claim")) for b in x.get("submission", [])]
-        got_b = [(b["id"], b["sha256"], b["head"], b["matter"], b["withdrawn"], b["ready"], b["claim"]) for b in r.get("submissions", [])]
-        if x["submissions"] != len(want_b) or want_b != got_b:
-            brief = lambda t: [(b[0][-6:], b[4], [v[9:22] for v in b[5]], (b[6] or "-")[9:22]) for b in t]
-            bad.append("%s: the submissions differ: expected %s, replay gives %s" % (d.name, brief(want_b), brief(got_b)))
-    elif (c["rule"] in MERGE_ENTRIES or c.get("fact") in MERGE_FACTS) and r["verdict"] == "read":
-        bad.append("%s: a case on a submission, a verdict or a merge claim states the submissions of its record" % d.name)
-    for row in x.get("holds", []):
-        got = R.holds(row["who"], row["act"], row["to"], row.get("marker"), row.get("re"))
-        if got is not row["holds"]:
-            bad.append("%s: %s holds %s toward %s: expected %s, the reference gives %s" % (d.name, row["who"], row["act"], row["to"], row["holds"], got))
-    if (c["rule"].startswith("define.holds") or c["rule"] == "define.wake") and c["rule"] != "define.holds-stop" and not x.get("holds") and r["verdict"] == "read":
-        bad.append("%s: a case on who holds an act asks it in rows" % d.name)
-    if "away" in x:
-        bad += [] if x["away"] == r.get("away") else ["%s: the principal is away: expected %s, replay gives %s" % (d.name, x["away"], r.get("away"))]
-    elif c["rule"].split(".")[1].split("-")[0] == "presence" and r["verdict"] == "read":
-        bad.append("%s: a case on AWAY and BACK states whether the principal is away" % d.name)
-    why = [(h["fact"], h["code"]) for h in rows if h["result"] != "stands"] + ([(r["fact"], r["halt"])] if r["verdict"] == "halt" else [])
-    covers |= {h["cover"] for h in rows if h["cover"]}
-    met_codes |= {co for f, co in why}
-    met_codes |= {part["define"]["never-changes"]["code"]} if r.get("changed") else set()   # the code of a path that was changed: no hail bears it
-    if "fact" in c:
-        owner = next((rn for rn, rr in part["rule"].items() if any(row["fact"] == c["fact"] for row in rr["holds"])), None)
-        if owner and (part["rule"][owner]["else"] == "halt") != (x["verdict"] == "halt"):
-            bad.append("%s: the rule of its fact says %s, and the case expects the verdict %s" % (d.name, part["rule"][owner]["else"], x["verdict"]))
-        if c["fact"] not in [f for f, co in why]:
-            bad.append("%s: names the fact %s, and the replay finds %s" % (d.name, c["fact"], [f for f, co in why]))
+def held(d):
+    """The newest rules file the reader of a case holds: rules-held of its case.toml, 1 where it says none."""
+    return load(d / "case.toml").get("rules-held", 1)
+
+
+def run(R, dirs, entries):
+    """R3 over the cases of one reader: what is wrong, and what the cases met."""
+    bad, first_to_fail, named, stood, met_codes, cases, covers, every, matter_cases = [], set(), set(), set(), set(), [], set(), 0, 0
+    for d in dirs:
+        c, x, rec = load(d / "case.toml"), load(d / "expect.toml"), load(d / "record.toml")
+        cases.append(d.name)
+        if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", d.name):
+            bad.append("%s: a case is named in small letters, digits and hyphens" % d.name)
+        if c["rule"] not in entries:
+            bad.append("%s: rule %s is no entry of this part" % (d.name, c["rule"]))
+        named.add(c["rule"])
+        seen = hashlib.sha256((d / "record.toml").read_bytes())
+        for commit in rec.get("commit", []):
+            for add in commit.get("adds", []):
+                seen.update((d / add["file"]).read_bytes())
+        for commit in rec.get("commit", []):
+            for change in commit.get("changes", []):
+                seen.update((d / change["file"]).read_bytes())
+        if seen.hexdigest() != x["inputs-sha256"]:
+            bad.append("%s: its inputs are not the inputs its expected result was written for" % d.name)
+            continue
+        try:
+            r = R.replay(d)
+        except Exception as err:
+            bad.append("%s: the reference replay fails: %s: %s" % (d.name, type(err).__name__, err))
+            continue
+        spoken = {h.get("id") or h["path"] for h in x.get("hail", [])}
+        rows = [h for h in r.get("hails", []) if (h["id"] or h["path"]) in spoken]              # a reader's result agrees on every hail a case names
+        plain = [h for h in rows if h["marker"] not in GOVERNING and h["fact"] != "later-version"]
+        if plain:
+            every += 1
+            if len(rows) != len(r["hails"]):
+                bad.append("%s: a case on a hail that is no governing hail names every hail of its record" % d.name)
+            bad += ["%s: a row states a cover and its hail is no standing hail of the pass hails" % d.name for h, w in zip(rows, x.get("hail", []))
+                    if "cover" in w and (h["marker"] in GOVERNING or w["result"] != "stands")]
         else:
-            first_to_fail.add(c["fact"])
-    elif c["rule"].startswith("rule.") and any(f not in ("own-reading", "later-version", "falls", "cover-falls") for f, co in why):
-        bad.append("%s: a case of a rule with a void hail names no fact" % d.name)
-    rules_met = {"rule.genesis"} if r["verdict"] == "read" else set()
-    for h in rows[1:]:
-        if h["result"] == "stands":
-            rules_met.add("rule.self" if h["marker"] == "SELF-GOVERNANCE" else "rule.governance" if h["marker"] == "GOVERNANCE" else "rule.cover")
-            rules_met |= {"rule." + n for n in h.get("rules", [])}
-    if r.get("matters"):
-        rules_met.add("rule.matter")
-    stood |= rules_met
+            bad += ["%s: names no hail but governing hails, and states a cover" % d.name] if any("cover" in w for w in x.get("hail", [])) else []
+        want = (x["verdict"], x.get("halt"), x.get("record-id"), x.get("head"),
+                [(h.get("id") or h["path"], h["sha256"], h["result"], h.get("code"), h.get("by"), h.get("cover"), h.get("signer"), h.get("keys")) for h in x.get("hail", [])])
+        got = (r["verdict"], r.get("halt"), r.get("record-id"), r.get("head"),
+               [(h["id"] or h["path"], h["sha256"], h["result"], h["code"], h["by"], h["cover"], h["signer"], h["keys"] or None) for h in rows])
+        if want != got:
+            short = lambda t: [(i[9:13] + i[-7:], s[:6], res, co, by and by[9:13] + by[-7:], cov, who, ks and [k[-6:] for k in ks])
+                               for i, s, res, co, by, cov, who, ks in t] if isinstance(t, list) else t
+            bad.append("%s: expected %s, replay gives %s" % (d.name, [short(w) for w, g in zip(want, got) if w != g][:1], [short(g) for w, g in zip(want, got) if w != g][:1]))
+            continue
+        given["top"] |= set(r) if r["verdict"] == "read" else set()
+        for kind, key in (("hail", "hails"), ("ask", "asks"), ("owed", "owed"), ("stop", "stops"), ("session", "sessions"), ("usage", "usage"), ("submission", "submissions"),
+                          ("changed", "changed"), ("redaction", "redactions")):
+            given[kind] |= {k for row in r.get(key, []) for k in row}
+        if r["verdict"] == "read" and x.get("merge") != r["merge"]:                               # stated by every case whose reading stops at a merge, and by no other
+            bad.append("%s: the commit before which the reading stopped differs: expected %s, replay gives %s" % (d.name, x.get("merge"), r["merge"]))
+        if r["verdict"] == "read" and (x.get("redactions", 0) != len(r["redactions"]) or x.get("redaction", []) != r["redactions"]):
+            bad.append("%s: the redactions differ: expected %s, replay gives %s" % (d.name, [(v["id"][-6:], v["takes"][:30]) for v in x.get("redaction", [])],
+                                                                                   [(v["id"][-6:], v["takes"][:30]) for v in r["redactions"]]))
+        if r["verdict"] == "read" and (x.get("changed", 0) != len(r["changed"]) or x.get("mutated", []) != r["changed"]):
+            bad.append("%s: the paths that were changed differ: expected %s, replay gives %s" % (d.name, x.get("mutated", []), r["changed"]))
+        if "profiles" in x and x["profiles"] != r["profiles"]:
+            bad.append("%s: the profiles differ: expected %s, replay gives %s" % (d.name, sorted(x["profiles"]), sorted(r["profiles"])))
+        elif "profiles" not in x and r["verdict"] == "read" and (c["rule"] in ("rule.profile", "define.profile-does") or c.get("fact", "").startswith("profile-")):
+            bad.append("%s: a case on a profile states the profiles of its record" % d.name)
+        if "own" in x and x["own"] != r["own"]:
+            bad.append("%s: the standing own hails differ" % d.name)
+        if "key" in x and x["key"] != r["keys"]:
+            bad.append("%s: the keys in force differ" % d.name)
+        of_matters = c["rule"] in MATTER_ENTRIES or c.get("fact") in MATTER_FACTS
+        if "matters" in x:
+            want_m = [(m["id"], m["sha256"], m["name"], m["title"], m.get("team"), m.get("parent"), m.get("serves", []), m.get("tags", []), m["status"]) for m in x.get("matter", [])]
+            got_m = [(m["id"], m["sha256"], m["name"], m["title"], m["team"], m["parent"], m["serves"], m["tags"], m["status"]) for m in r.get("matters", [])]
+            if x["matters"] != len(want_m) or want_m != got_m:
+                bad.append("%s: the matters differ: expected %s, replay gives %s" % (d.name, [(m[2], m[4], m[8], m[7]) for m in want_m], [(m[2], m[4], m[8], m[7]) for m in got_m]))
+            matter_cases += 1
+        elif of_matters and r["verdict"] == "read":
+            bad.append("%s: a case on a matter states the matters of its record" % d.name)
+        if "asks" in x:
+            want_a = [(a["id"], a["sha256"], a["state"], a.get("decision"), a.get("claim"), a.get("lapsed", False), a.get("taker")) for a in x.get("ask", [])]
+            got_a = [(a["id"], a["sha256"], a["state"], a["decision"], a["claim"], a["lapsed"], a["taker"]) for a in r.get("asks", [])]
+            if x["asks"] != len(want_a) or want_a != got_a:
+                bad.append("%s: the asks differ: expected %s, replay gives %s" % (d.name, [(a[0][-6:], a[2], (a[3] or "-")[9:22], (a[4] or "-")[9:22], a[5], a[6]) for a in want_a],
+                                                                                   [(a[0][-6:], a[2], (a[3] or "-")[9:22], (a[4] or "-")[9:22], a[5], a[6]) for a in got_a]))
+        elif (c["rule"].split(".")[1].split("-")[0] in ("decision", "expire", "expires", "claim", "close", "withdrawal", "withdraws", "take", "taken", "ask") or c["rule"] in ("define.decider", "define.asks-there")) and r["verdict"] == "read":
+            bad.append("%s: a case on a decision states the asks of its record" % d.name)
+        if "stops" in x:
+            want_s, got_s = [(s["id"], s["sha256"]) for s in x.get("stop", [])], [(s["id"], s["sha256"]) for s in r.get("stops", [])]
+            if x["stops"] != len(want_s) or want_s != got_s:
+                bad.append("%s: the stops in force differ: expected %s, replay gives %s" % (d.name, [s[0][-6:] for s in want_s], [s[0][-6:] for s in got_s]))
+        elif (c["rule"].split(".")[1].split("-")[0] == "stop" or c["rule"] in ("define.holds-stop", "define.grant-reach")) and r["verdict"] == "read":
+            bad.append("%s: a case on a STOP states the stops in force" % d.name)
+        if "owed" in x:
+            want_o, got_o = [(o["id"], o["sha256"], o["by"], o["what"]) for o in x.get("due", [])], [(o["id"], o["sha256"], o["by"], o["what"]) for o in r.get("owed", [])]
+            if x["owed"] != len(want_o) or want_o != got_o:
+                bad.append("%s: what is owed differs: expected %s, replay gives %s" % (d.name, [(o[0][-6:], o[2], o[3]) for o in want_o], [(o[0][-6:], o[2], o[3]) for o in got_o]))
+        elif c["rule"].startswith("define.owed") and r["verdict"] == "read":
+            bad.append("%s: a case on what is owed states it" % d.name)
+        if "sessions" in x:
+            want_n = [(s["bot"], s["session"], s["id"], s["sha256"], s.get("holds", [])) for s in x.get("session", [])]
+            got_n = [(s["bot"], s["session"], s["id"], s["sha256"], s["holds"]) for s in r.get("sessions", [])]
+            if x["sessions"] != len(want_n) or want_n != got_n:
+                bad.append("%s: the running sessions differ: expected %s, replay gives %s" % (d.name, [(s[0], s[1], len(s[4])) for s in want_n], [(s[0], s[1], len(s[4])) for s in got_n]))
+        elif (c["rule"] in SESSION_ENTRIES or c.get("fact") in SESSION_FACTS) and r["verdict"] == "read":
+            bad.append("%s: a case on a session states the running sessions" % d.name)
+        if "checkpoints" in x:
+            want_u = [(u["id"], u["sha256"], u["bot"], u["session"], u["by"], u["mode"], u.get("matter"), u.get("re", []), u["at"], u["adds"], u.get("marks", [])) for u in x.get("checkpoint", [])]
+            got_u = [(u["id"], u["sha256"], u["bot"], u["session"], u["by"], u["mode"], u["matter"], u["re"], u["at"], u["adds"], u["marks"]) for u in r.get("usage", [])]
+            if x["checkpoints"] != len(want_u) or want_u != got_u:
+                bad.append("%s: the checkpoints of usage differ: expected %s, replay gives %s" % (d.name, [(u[0][-6:], u[5], u[9], u[10]) for u in want_u], [(u[0][-6:], u[5], u[9], u[10]) for u in got_u]))
+        elif (c["rule"] in USAGE_ENTRIES or c.get("fact") in USAGE_FACTS) and r["verdict"] == "read":
+            bad.append("%s: a case on usage states the checkpoints that count" % d.name)
+        if "submissions" in x:
+            want_b = [(b["id"], b["sha256"], b["head"], b["matter"], b.get("withdrawn", False), b.get("ready", []), b.get("claim")) for b in x.get("submission", [])]
+            got_b = [(b["id"], b["sha256"], b["head"], b["matter"], b["withdrawn"], b["ready"], b["claim"]) for b in r.get("submissions", [])]
+            if x["submissions"] != len(want_b) or want_b != got_b:
+                brief = lambda t: [(b[0][-6:], b[4], [v[9:22] for v in b[5]], (b[6] or "-")[9:22]) for b in t]
+                bad.append("%s: the submissions differ: expected %s, replay gives %s" % (d.name, brief(want_b), brief(got_b)))
+        elif (c["rule"] in MERGE_ENTRIES or c.get("fact") in MERGE_FACTS) and r["verdict"] == "read":
+            bad.append("%s: a case on a submission, a verdict or a merge claim states the submissions of its record" % d.name)
+        for row in x.get("holds", []):
+            got = R.holds(row["who"], row["act"], row["to"], row.get("marker"), row.get("re"))
+            if got is not row["holds"]:
+                bad.append("%s: %s holds %s toward %s: expected %s, the reference gives %s" % (d.name, row["who"], row["act"], row["to"], row["holds"], got))
+        if (c["rule"].startswith("define.holds") or c["rule"] == "define.wake") and c["rule"] != "define.holds-stop" and not x.get("holds") and r["verdict"] == "read":
+            bad.append("%s: a case on who holds an act asks it in rows" % d.name)
+        if "away" in x:
+            bad += [] if x["away"] == r.get("away") else ["%s: the principal is away: expected %s, replay gives %s" % (d.name, x["away"], r.get("away"))]
+        elif c["rule"].split(".")[1].split("-")[0] == "presence" and r["verdict"] == "read":
+            bad.append("%s: a case on AWAY and BACK states whether the principal is away" % d.name)
+        why = [(h["fact"], h["code"]) for h in rows if h["result"] != "stands"] + ([(r["fact"], r["halt"])] if r["verdict"] == "halt" else [])
+        covers |= {h["cover"] for h in rows if h["cover"]}
+        met_codes |= {co for f, co in why}
+        met_codes |= {part["define"]["never-changes"]["code"]} if r.get("changed") else set()   # the code of a path that was changed: no hail bears it
+        if "fact" in c:
+            owner = next((rn for rn, rr in part["rule"].items() if any(row["fact"] == c["fact"] for row in rr["holds"])), None)
+            if owner and (part["rule"][owner]["else"] == "halt") != (x["verdict"] == "halt"):
+                bad.append("%s: the rule of its fact says %s, and the case expects the verdict %s" % (d.name, part["rule"][owner]["else"], x["verdict"]))
+            if c["fact"] not in [f for f, co in why]:
+                bad.append("%s: names the fact %s, and the replay finds %s" % (d.name, c["fact"], [f for f, co in why]))
+            else:
+                first_to_fail.add(c["fact"])
+        elif c["rule"].startswith("rule.") and any(f not in ("own-reading", "later-version", "falls", "cover-falls") for f, co in why):
+            bad.append("%s: a case of a rule with a void hail names no fact" % d.name)
+        rules_met = {"rule.genesis"} if r["verdict"] == "read" else set()
+        for h in rows[1:]:
+            if h["result"] == "stands":
+                rules_met.add("rule.self" if h["marker"] == "SELF-GOVERNANCE" else "rule.governance" if h["marker"] == "GOVERNANCE" else "rule.cover")
+                rules_met |= {"rule." + n for n in h.get("rules", [])}
+        if r.get("matters"):
+            rules_met.add("rule.matter")
+        stood |= rules_met
+    return bad, first_to_fail, named, stood, met_codes, cases, covers, every, matter_cases
+
+
+bad, first_to_fail, named, stood, met_codes, cases, covers, every, matter_cases = run(R, [d for d in sorted(CASES.iterdir()) if held(d) == 1], entries)
 check("R3 the reference replay gives the expected verdict, head, results, covers, own hails, keys and matters on every case, for the inputs the case was "
       "written for (%d cases, %d of them on every hail of their record, %d that state the matters)" % (len(cases), every, matter_cases), bad, show=6)
 
@@ -444,6 +455,33 @@ for f in files:
     if not raw.isascii() or b"\r" in raw or b"\t" in raw or any(line.endswith(b" ") for line in raw.split(b"\n")) or not raw.endswith(b"\n"):
         bad.append("%s is not plain ASCII with line feeds, no tab and no trailing space" % f.name)
 check("R8 the contract files and the tools of this part are plain ASCII with line feeds, no tab and no trailing space (%d files)" % len(files), bad)
+
+# R9 rules 2: the cases whose reader holds rules-2.toml too --------------------------------------------
+two_part = parts(SPEC, 2)[2]
+R2 = Record(str(SPEC), a.unicode, 2)
+two_bad, two_first, two_named, two_stood, two_met, two_cases, _, two_every, two_matters = run(
+    R2, [d for d in sorted(CASES.iterdir()) if held(d) > 1], {"%s.%s" % (k, n) for k in ("define", "rule", "pass") for n in two_part[k]})
+two_bad += ["%s: the name of a case of rules 2 begins rules-2-" % n for n in two_cases if not n.startswith("rules-2-")]
+kinds_met = [load(CASES / n / "expect.toml") for n in two_cases]
+form = (len(two_cases), sum(1 for x in kinds_met if x["verdict"] == "read" and not any(h["result"] == "not-judged" for h in x.get("hail", []))),
+        sum(1 for x in kinds_met if any(h["result"] == "not-judged" for h in x.get("hail", []))))
+check("R9 rules 2: the replay of a reader that holds rules-2.toml gives the expected result on every case of it (%d cases, %d of them on every "
+      "hail of their record, %d that state the matters; %d with every named hail judged, %d with one not judged)" % (form[0], two_every, two_matters,
+      form[1], form[2]), two_bad, show=6)
+new_entries = sorted("%s.%s" % (k, n) for k in ("define", "rule", "code", "pass", "set") for n, e in two_part.get(k, {}).items() if part.get(k, {}).get(n) != e)
+new_facts = sorted({(rn, row["fact"]) for rn, r in two_part["rule"].items() for row in r["holds"]} - {(rn, row["fact"]) for rn, r in part["rule"].items() for row in r["holds"]})
+bad = joined(SPEC, 2)
+bad += ["rule.%s names the fact %s, which is no define" % (rn, f) for rn, f in new_facts if f not in two_part["define"]]
+bad += ["rule.%s: no case of rules 2 where the fact %s is the first not to hold" % (rn, f) for rn, f in new_facts if f not in two_first]
+bad += ["code %s is met in no case of rules 2" % c for c in sorted(set(two_part["code"]) - set(part["code"])) if c not in two_met]
+bad += ["%s differs from rules 1 and is the rule of no case of rules 2" % e for e in new_entries
+        if e.startswith("define.holds") and e not in two_named]
+for f in [SPEC / "rules-2.toml"]:
+    raw = f.read_bytes()
+    if not raw.isascii() or b"\r" in raw or b"\t" in raw or any(line.endswith(b" ") for line in raw.split(b"\n")) or not raw.endswith(b"\n"):
+        bad.append("%s is not plain ASCII with line feeds, no tab and no trailing space" % f.name)
+check("R10 rules 2: rules-2.toml is its parts together and plain ASCII; every fact and code it adds has a case where it is met, and every entry on who "
+      "holds an act that it changes is the rule of a case (entries of this part that differ: %s)" % ", ".join(new_entries), bad)
 
 print()
 for n in notes:

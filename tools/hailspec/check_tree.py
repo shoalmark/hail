@@ -70,15 +70,17 @@ for kind, entries in part.items():
 check("T2 every fact of a check is a define of this part and stands once; every code is declared and used; every entry that a text names is defined", bad)
 
 try:
-    K = Tree(str(SPEC), a.unicode)
+    K = Tree(str(SPEC), a.unicode, 1)                  # the reader of the cases that say no rules-held: it holds rules 1 alone
 except AssertionError as err:                                              # the reference holds the facts of each check in their order: a file that has them otherwise is not its file
     check("T3 the reference check holds the facts of the file", ["%s" % err])
     print("\nFAILED: " + "; ".join(fails))
     sys.exit(1)
 bad, first_to_fail, met, n, entries, unjudged = [], set(), set(), 0, set(), set()
 for d in sorted(x for x in CASES.iterdir() if x.is_dir()) if CASES.is_dir() else []:
-    n += 1
     x, c = load(d / "expect.toml"), load(d / "case.toml")
+    if c.get("rules-held", 1) > 1:                          # T9
+        continue
+    n += 1
     said = set(x) - {"format", "inputs-sha256", "verdict"}
     if x.get("format") != "tree-1" or not (x.get("verdict") == "allowed" and not said
                                            or x.get("verdict") == "refused" and said == ({"check", "fact", "code", "source"} if x.get("check") == "sources" else {"check", "fact", "code"})
@@ -182,6 +184,24 @@ for f in [SPEC / "rules-1.toml", SPEC / "contract.toml", HERE / "tree.py", HERE 
     data = f.read_bytes() if f.exists() else b""
     bad8 += ["%s is not plain ASCII with line feeds and no tab" % f.name] if any(b > 126 or (b < 32 and b != 10) for b in data) or not data.endswith(b"\n") else []
 check("T8 the contract files, the tools, the ledger and the text of this part are plain ASCII with line feeds, no tab and a last line feed", bad8)
+# T9 rules 2: the cases whose reader holds rules-2.toml too ----------------------------------------------
+K2, two, bad = Tree(str(SPEC), a.unicode, 2), 0, []
+for d in sorted(x for x in CASES.iterdir() if x.is_dir()) if CASES.is_dir() else []:
+    x, c = load(d / "expect.toml"), load(d / "case.toml")
+    if c.get("rules-held", 1) == 1:
+        continue
+    two += 1
+    bad += ["%s: the case is about %s, which is no entry of this part" % (d.name, c["entry"])] if c["entry"].split(".")[1] not in part.get(c["entry"].split(".")[0], {}) else []
+    seen = hashlib.sha256()
+    for name in sorted(p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file() and p.name not in ("expect.toml", "case.toml")):
+        seen.update(name.encode("utf-8") + b"\0" + (d / name).read_bytes())
+    bad += ["%s: the inputs are not those the expected result was written for" % d.name] if x.get("inputs-sha256") != seen.hexdigest() else []
+    got = K2.ask(d)
+    want = {k: x[k] for k in ("verdict", "check", "fact", "code", "source") if k in x}
+    if x.get("format") != "tree-1" or got != want:
+        bad.append("%s: expected %s, the check gives %s" % (d.name, want, got))
+    bad += ["%s: the case names the fact %s and expects %s" % (d.name, c.get("fact"), x["fact"])] if x["verdict"] == "refused" and c.get("fact") != x["fact"] else []
+check("T9 rules 2: the reference check of a reader that holds rules-2.toml gives what every case of it expects (%d cases)" % two, bad)
 print("\nNOT PROVEN by this run: that the rules are the right rules; that the reference check is right where no case looks; that a guard is "
       "there, and how it knows who brings a commit; how a tool reads a tree off git.")
 print("\n" + ("ALL CHECKS PASS" if not fails else "FAILED: " + "; ".join(fails)))

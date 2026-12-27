@@ -37,10 +37,13 @@ UNK = object()                                             # a head of a team th
 DEEP = object()                                                                   # limit.body-depth: what parse gives for a body that nests too deep
 
 class Body:
-    def __init__(self, spec_dir, assigned_path=None):
-        self.voc = Vocabulary(spec_dir, assigned_path)
+    def __init__(self, spec_dir, assigned_path=None, held=None, version=1):
+        self.voc = Vocabulary(spec_dir, assigned_path, held, version)
         self.env = self.voc.env
-        self.b = b = halves(spec_dir)[1]
+        self.b = b = halves(spec_dir, version)[1]
+        # define.rules-version: a GOVERNANCE that states a later version is read by the body reader of that version's rules file
+        self.version = version
+        self.later = {v: Body(spec_dir, assigned_path, held, v) for v in sorted(self.voc.versions) if v > 1} if version == 1 else {}
         self.raw = dict(self.voc.raw)
         self.raw.update(b["pattern"])
         self.pat = {n: re.compile(self.expand(self.raw[n]["re"])) for n in self.raw}
@@ -254,6 +257,10 @@ class Body:
         end = lines.index(self.env.plain["end"], 1)
         s = next(i for i in range(1, end) if lines[i].startswith("sources:"))
         head = dict(l.partition(": ")[::2] for l in lines[1:s])
+        if head["marker"] == "GOVERNANCE":                   # its version line is the third of its body, and it has no source
+            stated = int(lines[s + 3].rpartition(" ")[2])
+            if stated != self.version and stated in self.later:
+                return self.later[stated].read(data)
         which = "body-governance" if head["marker"] == "GOVERNANCE" else "body-other"   # the one place that holds a file to its cap
         self.f, self.gone, self.kind, self.heads, self.second = {}, set(), BODY.get(head["marker"]), {}, set()
         if len(data) > self.b["limit"][which]["max"]:

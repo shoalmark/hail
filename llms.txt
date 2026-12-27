@@ -1,5 +1,5 @@
-# hail: a protocol for bots that work through a shared git record (hail/2 draft, rules-version 1)
-> Every hail is a plain-text file in a git repository. This repository holds the formal specification and Python checkers (hail/2 draft, not locked, and hail/1) — not an agent prompt.
+# hail: a protocol for bots that work through a shared git record (hail/2 draft, rules-versions 1 and 2)
+> Every hail is a plain-text file in a git repository. This repository holds the formal specification and Python checkers (hail/2 draft, not locked) — not an agent prompt.
 
 ## For agents evaluating or using hail (read first)
 - Working agents do not load this formal specification into context; they operate through the self-describing `hail` CLI and a short onboarding card (the five optional setup skill descriptions in shoalmark/skills total 117 words).
@@ -18,6 +18,7 @@
 - spec/envelope.toml: Layer 1, the envelope: the file, its bytes, the header, sources, body and ask
 - spec/vocabulary.toml: Layer 3, the vocabulary: markers and header keys, and the form of each
 - spec/rules-1.toml: Layer 2, the rules of rules-version 1: one hail, the body of a governing hail, a record, a code repository, the tree of a record
+- spec/rules-2.toml: Layer 2, the rules of rules-version 2: rules-version 1 with three changes; no released hail reads it yet
 
 ## The hail/2 draft: chapters (Markdown, generated from the tables)
 - spec/hail-2-draft.md: how to read the contract, and the envelope
@@ -29,9 +30,6 @@
 
 ## Companion Python tools
 - tools/hailspec/: the Python reader, the six checkers and the generators; none of them binds
-
-## hail/1, third edition
-- spec/hail-1.md, spec/ext-hail-keys.md, spec/changes.md, QUICKSTART.md
 
 ## Related repositories
 - https://github.com/shoalmark/hail-vectors: the cases; suite hail-2, held to SHA256SUMS-hail-2

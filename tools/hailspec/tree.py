@@ -38,11 +38,12 @@ def body_of(h, env):
 
 
 class Tree:
-    def __init__(self, spec_dir, assigned):
-        self.R, self.k = Record(spec_dir, assigned), tree_part(spec_dir)
+    def __init__(self, spec_dir, assigned, held=None):
+        self.R, self.k = Record(spec_dir, assigned, held), tree_part(spec_dir)
         assert tuple(row["fact"] for row in self.k["check"]["filing"]["holds"]) == ORDER, "the facts of the check filing, in the order of the file"
         assert tuple(row["fact"] for row in self.k["check"]["sources"]["holds"]) == SOURCES, "the facts of the check sources, in the order of the file"
-        self.who = {row["fact"] for n in ("governance", "self", "cover", "redaction") for row in self.R.r["rule"][n]["holds"]} | {"profile-by"}
+        self.who = {row["fact"] for r in self.R.rules.values() for n in ("governance", "self", "cover", "redaction")
+                    for row in r["rule"][n]["holds"]} | {"profile-by"}
 
     def replay(self, d, rec):
         try:
