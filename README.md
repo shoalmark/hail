@@ -67,13 +67,13 @@ sums file `SHA256SUMS-hail-2`. Each checker reads them from this repository's ro
 `--unicode <Assigned.txt>` from a folder that holds Unicode 13.0.0's `Assigned.txt` and `UnicodeData.txt`.
 
 What implements it:
-- `hail` 0.2.3, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
+- `hail` 0.2.4, the command line, from [shoalmark/hail-releases](https://github.com/shoalmark/hail-releases)
   (compiled binaries; macOS notarized, Linux and Windows unsigned; CLI source is not public). It writes and reads
   `hail/2-draft` records with rules-version 1, and gives the expected result on all 786 record cases.
 - [shoalmark/hail-proofs](https://github.com/shoalmark/hail-proofs): Lean 4 theorems, and a Lean 4 oracle that
   holds 616 of the 786 record cases. Those are every case of the 88 rules its list names, but for 9 cases it names
   singly with their reasons. 23 rules are not modelled yet.
-- Rules-version 2: no released `hail` reads it yet. `hail` 0.2.0 to 0.2.3 read a record up to a GOVERNANCE that
+- Rules-version 2: no released `hail` reads it yet. `hail` 0.2.0 to 0.2.4 read a record up to a GOVERNANCE that
   states rules-version 2, and leave that hail and every hail after it not judged. A record moves to rules-version 2
   only by a GOVERNANCE that states it, and never back. The six checkers here give the expected result on the 33
   cases that hold it.
